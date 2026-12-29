@@ -1,6 +1,6 @@
 import {names,chapter,flow,sequence} from './story.js'
 import {roles,prepare,show,pauseActors,act} from './actors.js'
-import {$,cue,fx,mix,sound,burst,xy} from './fx.js'
+import {$,cue,fx,mix,sound,playVoice,stopVoice,burst,xy} from './fx.js'
 import {puzzle,options} from './games.js'
 const root=$('stage'),cap=$('caption'),play=$('play'),log=[],path=[],checkpoints={},images={},panel=$('panel')
 let key='',index=0,row={},vars={},live=true,auto=false,relaxed=false,locked=false,cleanup,art='',token=0,liveSeq=0,retry,loading=false
@@ -170,6 +170,7 @@ function ending(){
  $('back').onclick=home
 }
 async function render(){
+ stopVoice()
  const seq=++token
  locked=true;cleanup?.();cleanup=null;act.talk=printing=false
  if(play.children.length){play.classList.add('leave');await wait(315)}
@@ -193,6 +194,10 @@ async function render(){
  warm(ahead)
  if(!ahead.length&&flow[key])warm(sequence(flow[key],vars).slice(0,2))
  if(row.options)for(const [,k] of row.options)warm(sequence(k,vars).slice(0,1))
+ if(fx.sound&&row.text&&!row.who){
+  const voiceKey=key+'-'+String(index+1).padStart(2,'0')
+  if(['pre-01','pre-02','pre-03','pre-04','pre-05','pre-06','pre-07','letter-01','letter-02'].includes(voiceKey))playVoice(voiceKey)
+ }
  if(live){const upcoming=ahead.find(r=>r.who&&r.who!==row.who);if(upcoming)prepare(upcoming.who).catch(()=>{})}
  if(changed||row.motion===3)await wait(prev.game?330:row.motion===3?175:245)
  if(seq!==token)return
@@ -216,12 +221,14 @@ async function render(){
  }
 }
 function home(){
- token++;cleanup?.();cleanup=null;key='';row={art:'pigeon'};act.talk=auto=printing=locked=false
+ stopVoice();token++;cleanup?.();cleanup=null;key='';row={art:'pigeon'};act.talk=auto=printing=locked=false
  root.className='cover';root.dataset.mode='home';$('tag').textContent=$('loc').textContent=text.textContent='';play.replaceChildren();cap.classList.remove('ready');buttons();paint();warm(sequence('pre',{}).slice(0,3))
 }
 async function start(){
  if(key||locked)return
- locked=true;cue('paper');vars={via:'',trust:0,clue:0,flaw:0};log.length=path.length=0;relaxed=false;Object.keys(checkpoints).forEach(k=>delete checkpoints[k])
+ locked=true
+ if(!fx.sound)sound(true)
+ cue('paper');vars={via:'',trust:0,clue:0,flaw:0};log.length=path.length=0;relaxed=false;Object.keys(checkpoints).forEach(k=>delete checkpoints[k])
  if(live)prepare('yang').catch(()=>{})
  root.classList.remove('cover');await wait(385);enter('pre');render()
 }

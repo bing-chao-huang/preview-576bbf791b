@@ -10,6 +10,7 @@ export function ctr(el){
  const b=el.getBoundingClientRect();return xy({clientX:b.left+b.width/2,clientY:b.top+b.height/2})
 }
 let W,H,last=0,parts=[],audio,vol,amb,buffer
+const voiceCache=new Map();let voiceChannel=null;let voiceToken=0;let voiceUnlocked=false
 const flecks=Array.from({length:168},()=>[Math.random(),Math.random(),Math.random()])
 new ResizeObserver(()=>{
  W=root.clientWidth;H=root.clientHeight
@@ -61,6 +62,24 @@ function draw(t){
 }
 requestAnimationFrame(draw)
 // 现场合成风雨、纸响、刀声，不加载音轨。
+function unlockVoice(){
+ if(voiceUnlocked)return
+ const probe=new Audio('assets/voice/pre-01.mp3');probe.muted=true;probe.preload='auto'
+ probe.play().then(()=>{probe.pause();probe.currentTime=0;voiceUnlocked=true}).catch(()=>{})
+}
+export function playVoice(node){
+ const key=typeof node==='string'?node:node?.id
+ if(!key||!fx.sound)return
+ const token=++voiceToken
+ const src='assets/voice/'+key+'.mp3'
+ let audioEl=voiceCache.get(key)
+ if(!audioEl){audioEl=new Audio(src);audioEl.preload='auto';audioEl.volume=.92;voiceCache.set(key,audioEl)}
+ if(voiceChannel&&voiceChannel!==audioEl){voiceChannel.pause();voiceChannel.currentTime=0}
+ voiceChannel=audioEl;audioEl.currentTime=0
+ audioEl.play().catch(()=>{})
+ audioEl.onended=()=>{if(token===voiceToken)voiceChannel=null}
+}
+export function stopVoice(){voiceToken++;if(voiceChannel){voiceChannel.pause();voiceChannel.currentTime=0;voiceChannel=null}}
 export function sound(toggle){
  if(toggle&&!audio){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return
@@ -73,6 +92,8 @@ export function sound(toggle){
  noise.connect(lp).connect(amb).connect(vol);noise.start()
  }
  fx.sound=toggle
+ if(toggle)unlockVoice()
+ if(!toggle)stopVoice()
  if(audio){if(toggle)audio.resume();vol.gain.setTargetAtTime(toggle?.76:0,audio.currentTime,.12)}
 }
 export function mix(){if(amb)amb.gain.setTargetAtTime(fx.paused?0:['dock','blade','liu','lin'].includes(fx.art)?.165:['boat','archive'].includes(fx.art)?.026:.068,audio.currentTime,.19)}
