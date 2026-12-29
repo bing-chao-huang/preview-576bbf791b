@@ -1,0 +1,57 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Yang-Stage.moc3",
+    "Textures": [
+      "Yang-Stage.1024/texture_00.webp",
+      "close.webp"
+    ],
+    "DisplayInfo": "Yang-Stage.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "Exp_Y01",
+        "File": "Exp_Y01.exp3.json"
+      },
+      {
+        "Name": "Exp_Y02",
+        "File": "Exp_Y02.exp3.json"
+      },
+      {
+        "Name": "Exp_Y03",
+        "File": "Exp_Y03.exp3.json"
+      },
+      {
+        "Name": "Exp_Y04",
+        "File": "Exp_Y04.exp3.json"
+      },
+      {
+        "Name": "Exp_Y05",
+        "File": "Exp_Y05.exp3.json"
+      }
+    ],
+    "Motions": {
+      "YangWanli": [
+        {
+          "File": "Motion_YM1.motion3.json",
+          "FadeInTime": 0.12,
+          "FadeOutTime": 0.16
+        },
+        {
+          "File": "Motion_YM2.motion3.json",
+          "FadeInTime": 0.12,
+          "FadeOutTime": 0.16
+        },
+        {
+          "File": "Motion_YM3.motion3.json",
+          "FadeInTime": 0.12,
+          "FadeOutTime": 0.16
+        },
+        {
+          "File": "Motion_YM4.motion3.json",
+          "FadeInTime": 0.12,
+          "FadeOutTime": 0.16
+        }
+      ]
+    }
+  }
+}

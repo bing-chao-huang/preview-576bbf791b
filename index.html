@@ -1,212 +1,28 @@
-<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0a1016"><link rel="icon" href="data:,"><title>协作预览</title>
-<style id="loadStyle">
-body{background:#080e14;color:#ead7ad;margin:0}
-#boot{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;text-align:center;letter-spacing:.14em;font:16px 'Songti SC',STSong,SimSun,serif;background:radial-gradient(ellipse at 50% 40%,#23303b,#090e16 70%);transition:opacity .42s}
-#boot[hidden],#boot [hidden]{display:none!important}
-#boot svg{width:92px;color:#dcb879;overflow:visible;margin:0 0 16px}
-#boot .state{display:flex;align-items:baseline;justify-content:space-between;min-width:min(248px,74vw);font-size:clamp(16px,3.5vh,21px)}
-#boot b{font:normal 1.16em Georgia,serif;color:#fbe6b7;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-#boot .track{position:relative;width:100%;height:2px;background:#dec18436;margin:15px 0}
-#boot i{display:block;position:relative;width:0;height:100%;background:linear-gradient(to right,#9b7146,#f2d595);transition:width .18s linear}
-#boot i:after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;background:#fff4d6;transform:rotate(45deg);box-shadow:0 0 14px 3px #ffc268aa}
-#boot small{letter-spacing:.07em;line-height:1.7;color:#c7c4b7;max-width:min(76vw,390px);min-height:24px}
-#boot button{margin:14px auto 0;padding:12px 32px;font:inherit;color:inherit;background:#dbb4740a;border:1px solid #bd8e557a;cursor:pointer}
-@media(max-height:300px){#boot svg{display:none}}
-</style></head><body>
-<div id="boot" role="status">
-<svg viewBox="0 0 112 53" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-<path d="M0 38 Q24 37 43 31 M15 45 Q43 44 62 37 M67 33 Q90 28 112 32" opacity=".4"/>
-<path d="M40 35Q50 30 52 23Q47 13 29 2Q44 2 60 16L69 13Q76 10 78 16L84 18L76 19Q68 31 56 33L35 46L40 36L27 37Z" fill="#c5a36c1a"/>
-<path d="M54 10 Q59 4 70 1L65 10M34 8L44 17L39 15L48 24M55 28L66 23M72 16h.5"/>
-</svg>
-<div class="state"><span>正在展开画卷</span><b>0%</b></div>
-<div class="track" role="progressbar" aria-label="画卷载入" aria-valuenow="0"><i></i></div>
-<small>正在连接</small><button hidden>重新载入</button>
-</div>
-<script>/*! MIT License
-
-Copyright (c) 2023 Arjun Barrett
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE. */
-(()=>{var f=Uint8Array,S=Uint16Array,gr=Int32Array,tr=new f([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),er=new f([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),yr=new f([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),ir=function(r,n){for(var t=new S(31),a=0;a<31;++a)t[a]=n+=1<<r[a-1];for(var i=new gr(t[30]),a=1;a<30;++a)for(var c=t[a];c<t[a+1];++c)i[c]=c-t[a]<<5|a;return{b:t,r:i}},ar=ir(tr,2),or=ar.b,wr=ar.r;or[28]=258,wr[258]=28;var sr=ir(er,0),mr=sr.b,Zr=sr.r,Y=new S(32768);for(o=0;o<32768;++o)g=(o&43690)>>1|(o&21845)<<1,g=(g&52428)>>2|(g&13107)<<2,g=(g&61680)>>4|(g&3855)<<4,Y[o]=((g&65280)>>8|(g&255)<<8)>>1;var g,o,I=(function(r,n,t){for(var a=r.length,i=0,c=new S(n);i<a;++i)r[i]&&++c[r[i]-1];var y=new S(n);for(i=1;i<n;++i)y[i]=y[i-1]+c[i-1]<<1;var p;if(t){p=new S(1<<n);var z=15-n;for(i=0;i<a;++i)if(r[i])for(var U=i<<4|r[i],w=n-r[i],e=y[r[i]-1]++<<w,s=e|(1<<w)-1;e<=s;++e)p[Y[e]>>z]=U}else for(p=new S(a),i=0;i<a;++i)r[i]&&(p[i]=Y[y[r[i]-1]++]>>15-r[i]);return p}),Z=new f(288);for(o=0;o<144;++o)Z[o]=8;var o;for(o=144;o<256;++o)Z[o]=9;var o;for(o=256;o<280;++o)Z[o]=7;var o;for(o=280;o<288;++o)Z[o]=8;var o,fr=new f(32);for(o=0;o<32;++o)fr[o]=5;var o;var xr=I(Z,9,1);var zr=I(fr,5,1),R=function(r){for(var n=r[0],t=1;t<r.length;++t)r[t]>n&&(n=r[t]);return n},u=function(r,n,t){var a=n/8|0;return(r[a]|r[a+1]<<8)>>(n&7)&t},W=function(r,n){var t=n/8|0;return(r[t]|r[t+1]<<8|r[t+2]<<16)>>(n&7)},Ar=function(r){return(r+7)/8|0},Mr=function(r,n,t){return(n==null||n<0)&&(n=0),(t==null||t>r.length)&&(t=r.length),new f(r.subarray(n,t))};var Sr=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],l=function(r,n,t){var a=new Error(n||Sr[r]);if(a.code=r,Error.captureStackTrace&&Error.captureStackTrace(a,l),!t)throw a;return a},Ur=function(r,n,t,a){var i=r.length,c=a?a.length:0;if(!i||n.f&&!n.l)return t||new f(0);var y=!t,p=y||n.i!=2,z=n.i;y&&(t=new f(i*3));var U=function(_){var rr=t.length;if(_>rr){var nr=new f(Math.max(rr*2,_));nr.set(t),t=nr}},w=n.f||0,e=n.p||0,s=n.b||0,x=n.l,B=n.d,F=n.m,D=n.n,G=i*8;do{if(!x){w=u(r,e,1);var O=u(r,e+1,3);if(e+=3,O)if(O==1)x=xr,B=zr,F=9,D=5;else if(O==2){var P=u(r,e,31)+257,j=u(r,e+10,15)+4,J=P+u(r,e+5,31)+1;e+=14;for(var T=new f(J),$=new f(19),h=0;h<j;++h)$[yr[h]]=u(r,e+h*3,7);e+=j*3;for(var K=R($),ur=(1<<K)-1,lr=I($,K,1),h=0;h<J;){var Q=lr[u(r,e,ur)];e+=Q&15;var v=Q>>4;if(v<16)T[h++]=v;else{var A=0,E=0;for(v==16?(E=3+u(r,e,3),e+=2,A=T[h-1]):v==17?(E=3+u(r,e,7),e+=3):v==18&&(E=11+u(r,e,127),e+=7);E--;)T[h++]=A}}var V=T.subarray(0,P),m=T.subarray(P);F=R(V),D=R(m),x=I(V,F,1),B=I(m,D,1)}else l(1);else{var v=Ar(e)+4,q=r[v-4]|r[v-3]<<8,L=v+q;if(L>i){z&&l(0);break}p&&U(s+q),t.set(r.subarray(v,L),s),n.b=s+=q,n.p=e=L*8,n.f=w;continue}if(e>G){z&&l(0);break}}p&&U(s+131072);for(var vr=(1<<F)-1,cr=(1<<D)-1,H=e;;H=e){var A=x[W(r,e)&vr],M=A>>4;if(e+=A&15,e>G){z&&l(0);break}if(A||l(2),M<256)t[s++]=M;else if(M==256){H=e,x=null;break}else{var X=M-254;if(M>264){var h=M-257,C=tr[h];X=u(r,e,(1<<C)-1)+or[h],e+=C}var k=B[W(r,e)&cr],N=k>>4;k||l(3),e+=k&15;var m=mr[N];if(N>3){var C=er[N];m+=W(r,e)&(1<<C)-1,e+=C}if(e>G){z&&l(0);break}p&&U(s+131072);var d=s+X;if(s<m){var b=c-m,pr=Math.min(m,d);for(b+s<0&&l(3);s<pr;++s)t[s]=a[b+s]}for(;s<d;++s)t[s]=t[s-m]}}n.l=x,n.p=H,n.b=s,n.f=w,x&&(w=1,n.m=F,n.d=B,n.n=D)}while(!w);return s!=t.length&&y?Mr(t,0,s):t.subarray(0,s)};var Fr=new f(0);var Dr=function(r){(r[0]!=31||r[1]!=139||r[2]!=8)&&l(6,"invalid gzip data");var n=r[3],t=10;n&4&&(t+=(r[10]|r[11]<<8)+2);for(var a=(n>>3&1)+(n>>4&1);a>0;a-=!r[t++]);return t+(n&2)},Tr=function(r){var n=r.length;return(r[n-4]|r[n-3]<<8|r[n-2]<<16|r[n-1]<<24)>>>0};function hr(r,n){var t=Dr(r);return t+8>r.length&&l(6,"invalid gzip data"),Ur(r.subarray(t,-8),{i:2},n&&n.out||new f(Tr(r)),n&&n.dictionary)}var Cr=typeof TextDecoder!="undefined"&&new TextDecoder,Ir=0;try{Cr.decode(Fr,{stream:!0}),Ir=1}catch{}window.inflatePack=hr;})();
-</script>
-<script>
-(()=>{
- const config={"list":{"e79ade4db220c589":[["d03781d03263fa60fb23",158923],["fbbbfab9eed4dc4d9544",158922]],"d1a953e035e5e471":[["0c28f29b449e502fdab5",212545],["63451068c7c056f35e84",212545],["14d565a341c93aae3eb2",212543]],"7b8d9d36ae85d91f":[["7fa7118566ed11954583",273106],["3b9f560174dd55263d87",273106],["a8334797f75979e8e9ef",273106],["29e550a176a87e072cbc",273106],["0fdc88cc8a3b8a44bd54",273106]],"5a83e31993615039":[["2329343ea4ea8a268f37",239286]],"40b997d3dd56ef78":[["b951277a3c647a431faa",232790],["04c8d75ec2fb146ce221",232789]],"37687228abe3ac2d":[["24804f6c112a9c340999",218534],["0b950a1b4cd69cbf9915",218533]],"aeb7bfe9ff9ad571":[["6c8d68d12f0e5645d4e6",184122],["bb89c4795410db667d2c",184122]],"56d8cf7052784864":[["c23cdac0353f2b5cec9e",163578],["c94228c3a453dbf9a555",163578]],"8626c0a97b567918":[["58c67e60030332ab6ac1",137798],["5d57121504dc9ab0b945",137797]],"ae6ac130e2a7e804":[["4d704bf7958fee73de10",190736],["f2e65ea9240a01c2d2d3",190736],["1c0aae3e1d90b4c25101",190735]],"4ba3cbe2e310ebea":[["d5ec1a75e3b405f88bae",163801],["e5e43c3b9754adca5900",163801]],"ff5e061736a696cf":[["39d99388b20ce26d426c",165577]],"bd379a47cb3173bc":[["ab16b3f01df5ab8bc4dd",255605],["1d468af6e637f5297229",255604]]},"entry":"bd379a47cb3173bc","mirror":"https://fastly.jsdelivr.net/gh/bing-chao-huang/preview-576bbf791b@main/"}, local=/*LOCAL*/null
- const boot=document.getElementById('boot'),el=name=>boot.querySelector(name)
- const status=el('span'),info=el('small'),retry=el('button')
- const packs=new Map(),parts=new Map(),urls=Object.create(null),stats=new Map(),watchers=new Set()
- const encoder=new TextEncoder(),decode=b=>new TextDecoder().decode(b)
- const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
- const token=local?local.pass:location.hash.slice(1).split(/[?&](?=[\w.-]+=)/)[0].trim()
- const valid=/^[a-zA-Z0-9_-]{43}$/
- let key,app=false,working=false
- function fail(title,message,again=true){
-  working=false;status.textContent=title;info.textContent=message
-  el('b').hidden=el('.track').hidden=true;retry.hidden=!again
-  retry.onclick=()=>app?location.reload():start()
- }
- const report=()=>watchers.forEach(f=>f())
- const mark=(id,n,state)=>{
-  stats.set(id,{n,state});report()
- }
- function meter(groups,draw){
-  const ids=Array.from(new Set(groups.flatMap(group=>config.list[group].map(a=>a[0]))))
-  const total=groups.reduce((s,g)=>s+config.list[g].reduce((a,b)=>a+b[1],0),0)
-  function refresh(){
-   let n=0,state=''
-   for(const id of ids){
-    const t=stats.get(id)
-    if(t){n+=t.n;if(t.state)state=t.state}
-   }
-   draw(Math.min(100,Math.floor(n/total*100)),n,total,state)
-  }
-  watchers.add(refresh);refresh()
-  return ()=>watchers.delete(refresh)
- }
- const slot=[],limit=4
- let busy=0
- async function limited(fn){
-  if(busy>=limit)await new Promise(ok=>slot.push(ok))
-  else busy++
-  try{return await fn()}finally{if(slot.length)slot.shift()();else busy--}
- }
- const err=code=>Object.assign(new Error(code),{codeName:code})
- const wait=ms=>new Promise(r=>setTimeout(r,ms))
- function download(id,size,attempt){
-  if(local)return Promise.resolve(bin(local.blobs[id]))
-  const file=id+'.dat'
-  const mirror=attempt===1
-  const target=mirror?config.mirror+file:file+(attempt===2?'?retry='+Date.now():'')
-  return new Promise((resolve,reject)=>{
-   const req=new XMLHttpRequest()
-   let timer,slow
-   const clean=()=>{clearTimeout(timer);clearTimeout(slow)}
-   const bad=code=>{clean();reject(err(code))}
-   const touch=n=>{
-    clean()
-    const label=mirror?'正在尝试备用线路':attempt?'正在重新连接':''
-    mark(id,n,label)
-    slow=setTimeout(()=>mark(id,n,'网络较慢，正在等待数据'),4500)
-    timer=setTimeout(()=>{req.abort();bad('TIMEOUT')},attempt===0?13500:19000)
-   }
-   req.open('GET',target,true)
-   req.responseType='arraybuffer'
-   req.onerror=()=>bad('NETWORK')
-   req.onprogress=e=>touch(Math.min(e.loaded,size))
-   req.onload=()=>{
-    clean()
-    if(req.status!==200)return bad('HTTP '+req.status)
-    if(!req.response||req.response.byteLength!==size)return bad('SIZE')
-    resolve(new Uint8Array(req.response))
-   }
-   touch(0);req.send()
-  })
- }
- async function fetchPart(id,size){
-  for(let i=0;i<3;i++){
-   try{
-    const bytes=await download(id,size,i)
-    mark(id,size,'')
-    let decoded
-    try{decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:encoder.encode(id)},key,bytes.subarray(12))}
-    catch(e){throw err('VERIFY')}
-    mark(id,size,'')
-    return new Uint8Array(decoded)
-   }catch(e){
-    if(i===2||local)throw e
-    mark(id,0,'正在重新连接')
-    await wait(i?900:240)
-   }
-  }
- }
- function part([id,size]){
-  if(!parts.has(id))parts.set(id,limited(()=>fetchPart(id,size)).catch(e=>{parts.delete(id);throw e}))
-  return parts.get(id)
- }
- async function unpack(group){
-  const list=config.list[group]
-  const blocks=await Promise.all(list.map(part))
-  const bytes=new Uint8Array(blocks.reduce((s,b)=>s+b.length,0))
-  let off=0
-  for(const b of blocks){bytes.set(b,off);off+=b.length}
-  const content=inflatePack(bytes)
-  const len=new DataView(content.buffer,content.byteOffset).getUint32(0,true)
-  const meta=JSON.parse(decode(content.subarray(4,4+len)))
-  const files=Object.create(null)
-  let pos=4+len
-  for(const [name,type,count] of meta){
-   const file=new File([content.subarray(pos,pos+count)],name.split('/').pop(),{type})
-   if(name.startsWith('assets/'))Object.defineProperty(file,'webkitRelativePath',{value:name})
-   files[name]=file;pos+=count
-  }
-  list.forEach(([id])=>parts.delete(id))
-  return files
- }
- window.measurePack=meter
- window.bundle=name=>{
-  if(!packs.has(name))packs.set(name,unpack(name).catch(e=>{packs.delete(name);throw e}))
-  return packs.get(name)
- }
- window.asset=(group,path)=>urls[path]||window.bundle(group).then(files=>urls[path]||(urls[path]=URL.createObjectURL(files[path])))
- window.mainPack=config.entry
- window.closeBoot=()=>{
-  boot.style.pointerEvents='none';boot.style.opacity='0'
-  setTimeout(()=>{boot.remove();document.getElementById('loadStyle').remove()},480)
- }
- window.badBoot=()=>fail('浏览器未能启动游戏','请用最新版 Safari 或 Chrome 打开完整链接。')
- async function start(){
-  if(working)return
-  if(!valid.test(token))return fail('预览链接不完整','请重新扫描协作二维码，或复制包含 # 和后续内容的完整链接。',false)
-  if(!window.crypto||!window.crypto.subtle)return fail('浏览器不支持安全载入','请使用系统浏览器打开原始 HTTPS 链接。',false)
-  working=true;retry.hidden=true;el('b').hidden=el('.track').hidden=false
-  status.textContent='正在展开画卷'
-  const stop=meter([config.entry],(p,n,total,state)=>{
-   el('b').textContent=p+'%';el('i').style.width=p+'%';el('.track').setAttribute('aria-valuenow',p)
-   info.textContent=state||(p===100?'正在准备画面':Math.floor(n/1024)+' / '+Math.ceil(total/1024)+' KB')
-  })
-  try{
-   key=await crypto.subtle.importKey('raw',bin(token.replace(/-/g,'+').replace(/_/g,'/')+'='),{name:'AES-GCM'},false,['decrypt'])
-   const data=await window.bundle(config.entry)
-   stop()
-   const doc=new DOMParser().parseFromString(await data.page.text(),'text/html')
-   document.title=doc.title
-   const css=document.createElement('style')
-   css.textContent=doc.querySelector('style').textContent.replace(/url\(([^)]+)\)/g,(match,path)=>data[path]?'url('+ (urls[path]||(urls[path]=URL.createObjectURL(data[path]))) +')':match)
-   document.head.append(css)
-   const code=doc.querySelector('script');code.remove()
-   const main=document.createElement('script');main.type='module';main.textContent=code.textContent
-   main.onerror=window.badBoot
-   app=true;document.body.append(...Array.from(doc.body.childNodes))
-   document.body.append(main)
-  }catch(e){
-   stop()
-   if(e.codeName==='VERIFY')return fail('预览校验失败','请重新扫码打开，确认链接末尾没有被修改。')
-   if(!e.codeName){app=true;return window.badBoot()}
-   fail('画卷下载中断',navigator.onLine===false?'网络已断开。连接后可继续下载。':'请切换 Wi-Fi 或移动网络后重试。已下载的分片会保留。')
-   retry.textContent='继续下载'
-  }
- }
- window.addEventListener('hashchange',()=>{if(location.hash.slice(1)!==token&&!local)location.reload()})
- start()
-})()
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>飞鸽谣 · 诗谶</title><link rel="icon" href="data:,">
+<link rel="preload" href="fonts/brush.woff2" as="font" crossorigin><link rel="preload" href="fonts/song.woff2" as="font" crossorigin>
+<link rel="preload" href="art/pigeon.webp" as="image">
+<link rel="stylesheet" href="stage.css"><link rel="stylesheet" href="game.css"></head><body>
+<main id="stage" class="cover">
+ <div id="world"><div id="shots"></div><div id="light"></div><canvas id="weather"></canvas>
+ <div id="cast"><canvas id="face"></canvas></div></div>
+ <div id="shade"></div><div id="danger"></div>
+ <div id="home">
+  <div class="proem"><i></i>南宋　淳熙九年<i></i></div>
+  <h1><span>飞</span><span>鸽</span><span>谣</span><small>诗谶</small></h1>
+  <p>一句诗落定，生死已判。</p>
+  <button id="start" class="gilt"><b></b>启&nbsp; 卷<b></b></button>
+ </div>
+ <header><div id="loc"></div><div id="tools"></div></header>
+ <div id="tag"></div>
+ <div id="play"></div>
+ <section id="caption"><div id="words"></div><i id="more"></i></section>
+ <div id="notice"></div><div id="clock"><i></i></div>
+ <canvas id="spark"></canvas>
+ <section id="panel" hidden></section>
+ <div id="alert" role="status"></div>
+</main>
+<div id="rotate"><div>飞鸽谣 <small>诗谶</small></div><p>转动手机，横屏入画</p><button class="gilt">横屏体验</button></div>
+<script type="module" src="js/main.js"></script></body></html>

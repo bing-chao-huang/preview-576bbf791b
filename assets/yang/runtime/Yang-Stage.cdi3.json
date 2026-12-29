@@ -1,0 +1,131 @@
+{
+	"Version": 3,
+	"Parameters": [
+		{
+			"Id": "ParamAngleZ",
+			"GroupId": "ParamGroupFace",
+			"Name": "侧首"
+		},
+		{
+			"Id": "ParamHeadPitch",
+			"GroupId": "ParamGroupFace",
+			"Name": "抬头垂首"
+		},
+		{
+			"Id": "ParamEyeLOpen",
+			"GroupId": "ParamGroupFace",
+			"Name": "左眼开闭"
+		},
+		{
+			"Id": "ParamEyeROpen",
+			"GroupId": "ParamGroupFace",
+			"Name": "右眼开闭"
+		},
+		{
+			"Id": "ParamMouthOpenY",
+			"GroupId": "ParamGroupFace",
+			"Name": "开口"
+		},
+		{
+			"Id": "ParamBreath",
+			"GroupId": "ParamGroupFace",
+			"Name": "呼吸"
+		},
+		{
+			"Id": "ParamHatVisible",
+			"GroupId": "ParamGroupFace",
+			"Name": "黑帽显隐"
+		},
+		{
+			"Id": "ParamBeardVisible",
+			"GroupId": "ParamGroupFace",
+			"Name": "胡须显隐"
+		},
+		{
+			"Id": "ParamHandL",
+			"GroupId": "ParamGroupFace",
+			"Name": "左手显隐"
+		},
+		{
+			"Id": "ParamHandR",
+			"GroupId": "ParamGroupFace",
+			"Name": "右手显隐"
+		},
+		{
+			"Id": "ParamKerchiefVisible",
+			"GroupId": "ParamGroupFace",
+			"Name": "血帕显隐"
+		},
+		{
+			"Id": "ParamOuterRobe",
+			"GroupId": "ParamGroupFace",
+			"Name": "外披切换"
+		},
+		{
+			"Id": "ParamEyeBallX",
+			"GroupId": "ParamGroupFace",
+			"Name": "视线X"
+		},
+		{
+			"Id": "ParamEyeBallY",
+			"GroupId": "ParamGroupFace",
+			"Name": "视线Y"
+		},
+		{
+			"Id": "ParamExpY01",
+			"GroupId": "ParamGroupFace",
+			"Name": "沉静"
+		},
+		{
+			"Id": "ParamExpY02",
+			"GroupId": "ParamGroupFace",
+			"Name": "凝神"
+		},
+		{
+			"Id": "ParamExpY03",
+			"GroupId": "ParamGroupFace",
+			"Name": "惊觉"
+		},
+		{
+			"Id": "ParamExpY04",
+			"GroupId": "ParamGroupFace",
+			"Name": "忍悲"
+		},
+		{
+			"Id": "ParamExpY05",
+			"GroupId": "ParamGroupFace",
+			"Name": "决绝"
+		},
+		{
+			"Id": "ParamOpacity",
+			"GroupId": "ParamGroupCustom",
+			"Name": "Opacity"
+		}
+	],
+	"ParameterGroups": [
+		{
+			"Id": "ParamGroupFace",
+			"GroupId": "",
+			"Name": "杨万里 · 表演"
+		},
+		{
+			"Id": "ParamGroupCustom",
+			"GroupId": "",
+			"Name": "其他"
+		}
+	],
+	"Parts": [
+		{
+			"Id": "Part_Lift",
+			"Name": "Lift"
+		},
+		{
+			"Id": "Part_Nod",
+			"Name": "Nod"
+		},
+		{
+			"Id": "Part_Pitch",
+			"Name": "Pitch"
+		}
+	]
+}
