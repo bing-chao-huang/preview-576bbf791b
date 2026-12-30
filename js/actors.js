@@ -63,7 +63,7 @@ export function prepare(who){
  return cache.get(who)
 }
 function resize(){
- const ratio=Math.min(devicePixelRatio||1,2)
+ const ratio=Math.min(devicePixelRatio||1,1.5)
  const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio)
  if(w&&h&&(canvas.width!==w||canvas.height!==h)){
   canvas.width=w;canvas.height=h

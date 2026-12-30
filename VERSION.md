@@ -2,6 +2,16 @@
 
 线上地址会随 `main` 分支持续更新。
 
+## v1.4.2
+
+- 更新时间：2026-12-31
+- 线上体验：[GitHub Pages](https://bing-chao-huang.github.io/preview-576bbf791b/)
+- 代码仓库：[GitHub Repository](https://github.com/bing-chao-huang/preview-576bbf791b)
+- 更新概述
+  - 优化移动端动画帧率、Canvas 缩放和 Live2D 纹理初始化，减轻手机卡顿
+  - 横屏体验按钮增加系统横屏锁定，并保留 iOS/微信 WebView 的 CSS 兼容回退
+  - 减少场景切换时的背景预加载数量，降低瞬时内存和解码压力
+
 ## v1.4.1
 
 - 更新时间：2026-12-30

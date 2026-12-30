@@ -22,13 +22,13 @@ export function surface(canvas){
   g.enableVertexAttribArray(p);g.enableVertexAttribArray(uv);
   const tex=g.createTexture(),t=g.TEXTURE_2D;
   g.bindTexture(t,tex);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-  g.texParameteri(t,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+  g.texParameteri(t,g.TEXTURE_MIN_FILTER,g.LINEAR);
   g.texParameteri(t,g.TEXTURE_MAG_FILTER,g.LINEAR);
   const buffers=Array.from({length:7},()=>[g.createBuffer(),g.createBuffer(),g.createBuffer()]);
   const A=g.ARRAY_BUFFER,E=g.ELEMENT_ARRAY_BUFFER;
   return {
     bind(image,d){
-      g.texImage2D(t,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image);g.generateMipmap(t);
+      g.texImage2D(t,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image);
       for(let i=0;i<d.ids.length;i++){
         g.bindBuffer(A,buffers[i][0]);g.bufferData(A,d.vertexUvs[i],g.STATIC_DRAW);
         g.bindBuffer(E,buffers[i][1]);g.bufferData(E,d.indices[i],g.STATIC_DRAW);

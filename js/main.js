@@ -229,9 +229,9 @@ async function render(){
  buttons()
  await paint()
  if(seq!==token)return
- const ahead=sequence(key,vars).slice(index+1,index+4)
+ const ahead=sequence(key,vars).slice(index+1,index+2)
  warm(ahead)
- if(!ahead.length&&flow[key])warm(sequence(flow[key],vars).slice(0,2))
+ if(!ahead.length&&flow[key])warm(sequence(flow[key],vars).slice(0,1))
  if(row.options)for(const [,k] of row.options)warm(sequence(k,vars).slice(0,1))
  if(ahead.length)warmVoice(nodeId(key,index+1))
  else if(flow[key])warmVoice(nodeId(flow[key],0))
@@ -382,9 +382,19 @@ $('tools').onclick=async e=>{
   buttons()
  }
  if(['log','tree'].includes(id))open(id)
- if(id==='turn'){document.body.classList.remove('turned');resized()}
+ if(id==='turn')setLandscapeMode(false)
 }
-$('rotate').querySelector('button').onclick=()=>{document.body.classList.add('turned');resized()}
+function setLandscapeMode(enabled){
+ document.body.classList.toggle('turned',enabled)
+ // CSS rotation is the reliable fallback for iOS/微信 WebView. Native locking
+ // is attempted only after the user's tap and safely ignored when unsupported.
+ try{
+  if(enabled) window.screen?.orientation?.lock?.('landscape')?.catch(()=>{})
+  else window.screen?.orientation?.unlock?.()
+ }catch{}
+ resized()
+}
+$('rotate').querySelector('button').onclick=()=>setLandscapeMode(true)
 function resized(){
  pause();buttons()
  if(row.text&&!row.end&&cap.clientWidth&&!locked&&pages.length){
@@ -395,6 +405,8 @@ function resized(){
  }
 }
 new ResizeObserver(resized).observe(root)
+window.addEventListener('resize',resized,{passive:true})
+window.addEventListener('orientationchange',resized,{passive:true})
 document.addEventListener('visibilitychange',pause)
 root.onclick=e=>{if(e.target.closest('button,#panel,#play,#tools,#cast'))return;if(!key)start();else advance()}
 $('start').onclick=start

@@ -9,7 +9,7 @@ export function xy(e){
 export function ctr(el){
  const b=el.getBoundingClientRect();return xy({clientX:b.left+b.width/2,clientY:b.top+b.height/2})
 }
-let W,H,last=0,parts=[],audio,vol,amb,buffer
+let W,H,last=0,parts=[],audio,vol,amb,buffer,pixelRatio=1
 const particlePool=Array.from({length:240},()=>({x:0,y:0,u:0,v:0,d:0,life:0,r:0,fire:false,ash:false,ring:false}))
 let entryFlightState=null
 let dialogue
@@ -17,7 +17,14 @@ const flecks=Array.from({length:168},()=>[Math.random(),Math.random(),Math.rando
 new ResizeObserver(()=>{
  W=root.clientWidth;H=root.clientHeight
  const r=Math.min(devicePixelRatio,1.6)
- for(const c of [sky,front]){c.width=W*r;c.height=H*r;c.getContext('2d').scale(r,r)}
+ const width=Math.round(W*r),height=Math.round(H*r)
+ if(width===sky.width&&height===sky.height&&r===pixelRatio)return
+ pixelRatio=r
+ for(const c of [sky,front]){
+  if(c.width!==width)c.width=width
+  if(c.height!==height)c.height=height
+  c.getContext('2d').setTransform(r,0,0,r,0,0)
+ }
 }).observe(root)
 export function burst(el,n=26,force=1,fire=false,ash=false){
  const [x,y]=Array.isArray(el)?el:ctr(el)
@@ -62,7 +69,7 @@ function drawEntry(t){
 }
 function draw(t){
  requestAnimationFrame(draw)
- if(t-last<22||!W||fx.paused)return
+ if(t-last<1000/30||!W||fx.paused)return
  const dt=Math.min(.06,(t-last)/1000);last=t
  ctx.clearRect(0,0,W,H)
  const rain=['alley','dock','lin','liu','blade','city','study','pigeon','cloth','boat'].includes(fx.art)
