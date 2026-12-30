@@ -1,94 +1,126 @@
-import {setupYang} from './yang.js'
-// 相对 assets 的模型路径、高度倍数、纵向偏移、专用表演适配器。
-export const roles={
- yang:['yang/runtime/Yang-Stage',2.5,0,'stage'],
- wan:['hiyori/runtime/hiyori_free_t08',2.26,-.063],
- zhou:['runtime/natori_pro_t06',2.71,-.045],
- liu:['ren/runtime/ren',2.68,.002],
- lin:null // 林子方位于远处的船上，后续可替换为宋装定制模型
-}
-const box=document.querySelector('#cast'),cache=new Map()
-let engine,model,id,boot,paused=false
-export const act={mood:'quiet',talk:false,look:0,hit:0,touch:0,scene:{},solve(){model?.performanceRig?.solve()}}
-const script=name=>new Promise((resolve,reject)=>{
- const s=document.createElement('script');s.src='vendor/'+name+'.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s)
-})
-async function init(){
- for(const f of ['pixi','live2dcubismcore','cubism4'])await script(f)
- engine=new PIXI.Application({view:document.querySelector('#face'),backgroundAlpha:0,resolution:Math.min(devicePixelRatio,2),autoDensity:true,antialias:true})
- engine.ticker.maxFPS=40;engine.stop()
- engine.ticker.add(()=>{
-  if(!model||paused)return
-  const ms=Math.min(80,engine.ticker.deltaMS)
-  model.performanceRig?.tick(ms)
-  model.update(ms)
- })
-}
-function pose(){
- if(!model)return
- const t=performance.now()/1000,{mood,look,hit,touch}=act
- const see=Math.max(0,1-(t-touch)/1.3),jolt=Math.max(0,1-(t-hit)/.65),tilt=mood==='read'?-13:mood==='down'?-21:mood==='fear'?7:0
- const core=model.internalModel.coreModel
- const set=(p,v)=>core.setParameterValueById('Param'+p,v)
- const sway=Math.sin(t*1.44),pressure=mood==='firm'?-.78:mood==='fear'?.74:-.26
- set('AngleX',-6-look*10+sway*2+see*17+jolt*12)
- set('AngleY',tilt+1.5*sway+jolt*11+see*5)
- set('EyeBallX',-.32-look*.56+see*.87+jolt*.66)
- set('EyeBallY',tilt/28+see*.34)
- set('BrowLY',pressure+jolt*.65);set('BrowRY',pressure+jolt*.55)
- set('MouthForm',mood==='quiet'?-.28:-.74);set('MouthOpenY',act.talk?.08+.58*Math.abs(Math.sin(t*13)):.24*jolt)
-}
-function resize(){
- if(!model)return
- const w=box.clientWidth,h=box.clientHeight
- if(!w||!h)return
- const [,scale,y]=roles[id]
- engine.renderer.resize(w,h)
- if(model.performanceRig){model.performanceRig.resize(w,h,document.getElementById('stage').clientWidth);return}
- model.anchor.set(.5,0);model.scale.set(h*scale/model.internalModel.height);model.position.set(w*.51,y*h)
-}
-new ResizeObserver(resize).observe(box)
-new ResizeObserver(resize).observe(document.getElementById('stage'))
-export async function prepare(who){
- if(!roles[who])return
- await(boot??=init().catch(e=>{boot=null;throw e}))
- if(!cache.has(who))cache.set(who,PIXI.live2d.Live2DModel.from('assets/'+roles[who][0]+'.model3.json',{autoUpdate:false,autoFocus:false,autoHitTest:false,motionPreload:'IDLE'}).then(async m=>{
- const wrapper=m.internalModel.coreModel,raw=wrapper.getModel()
- // Cubism Core 6 moved drawing order to Model and reserves positions for offscreen passes.
- if(!raw.drawables.renderOrders && raw.getRenderOrders){
-  // Ren uses offscreen compositing for cut-out masks. Do not paint those masks as face art in the legacy PIXI renderer.
-  if(who==='liu' && roles[who][0]==='ren/runtime/ren'){
-   const visible=wrapper.getDrawableDynamicFlagIsVisible.bind(wrapper)
-   const masks=new Set(['PartHairBackOut','PartHairShadowOut','PartBodyOut'])
-   wrapper.getDrawableDynamicFlagIsVisible=i=>visible(i)&&!masks.has(raw.parts.ids[raw.drawables.parentPartIndices[i]])
+import {cast as roles} from '../assets/cast/cast.js'
+import {bindings,evaluate} from './performance.js'
+import {surface,ready} from './surface.js'
+import {voice} from './voice.js'
+export {roles}
+
+const box=document.getElementById('cast'),canvas=document.getElementById('face')
+const cache=new Map()
+let core,renderer,actor,paused=false,raf=0,previous
+let speech=null,elapsed=0,blinkAt,hesitateAt
+export const act={
+ scene:null,
+ // 无录音时按显示节奏重放每个角色自己的说话文件。
+ speak(text){
+  let t=0
+  const spans=[]
+  for(const piece of text.match(/[\u3400-\u9fff]+|[^\u3400-\u9fff]+/g)||[]){
+   const start=t
+   if(/[\u3400-\u9fff]/.test(piece)){
+    t+=piece.length*128
+    spans.push([start,t,piece.length])
+   }else t+=piece.length*115
   }
-  const count=raw.drawables.count,ranks=new Int32Array(count)
-  const indices=Array.from(ranks,(_,i)=>i)
-  wrapper.getDrawableRenderOrders=()=>{
-   const order=raw.getRenderOrders()
-   if(order.length===count)return order
-   indices.sort((a,b)=>order[a]-order[b]);indices.forEach((i,rank)=>ranks[i]=rank)
-   return ranks
-  }
+  speech={start:elapsed,spans}
+ },
+ stop(){speech=null},
+ hesitate(){if(actor?.who==='liu')hesitateAt=elapsed}
+}
+
+function sdk(){
+ if(!core)core=new Promise((resolve,reject)=>{
+  const s=document.createElement('script')
+  s.src='vendor/live2dcubismcore.min.js'
+  s.onload=()=>ready().then(resolve,reject)
+  s.onerror=()=>reject(Error('Cubism Core 未载入'))
+  document.head.append(s)
+ }).catch(err=>{core=null;throw err})
+ return core
+}
+async function load(who){
+ const get=async(name,type='json')=>{
+  const r=await fetch('assets/cast/'+who+'/'+name)
+  if(!r.ok)throw Error('缺少 '+name)
+  return r[type]()
  }
- if(roles[who][3]==='stage')m.performanceRig=await setupYang(m,act)
- else m.internalModel.on('beforeModelUpdate',pose)
- return m}).catch(e=>{cache.delete(who);throw e}))
+ const info=roles[who],{FileReferences:refs}=await get(info.id+'.model3.json')
+ const picture=new Image()
+ picture.src='assets/cast/'+who+'/'+refs.Textures[0]
+ const [C,binary,,motions]=await Promise.all([sdk(),get(refs.Moc,'arrayBuffer'),picture.decode(),
+  Promise.all(refs.Motions.Ink.map(async({File})=>[File.split('.')[0],await get(File)]))])
+ const moc=C.Moc.fromArrayBuffer(binary)
+ const model=moc&&C.Model.fromMoc(moc)
+ if(!model)throw Error('无法读取 '+info.id)
+ return {who,info,moc,model,picture,clips:Object.fromEntries(motions)}
+}
+export function prepare(who){
+ if(!roles[who])return
+ if(!cache.has(who))cache.set(who,load(who).catch(err=>{cache.delete(who);throw err}))
  return cache.get(who)
 }
+function resize(){
+ const ratio=Math.min(devicePixelRatio||1,2)
+ const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio)
+ if(w&&h&&(canvas.width!==w||canvas.height!==h)){
+  canvas.width=w;canvas.height=h
+  if(actor)draw()
+ }
+}
+new ResizeObserver(resize).observe(canvas)
+function draw(){
+ const {model,clips,info,scene}=actor
+ const p=model.parameters,line=voice()
+ const ms=elapsed*1000
+ const dialogue=line?.id===scene.id ? line : speech&&{ms:(elapsed-speech.start)*1000,spans:speech.spans}
+ const blink=elapsed-blinkAt,hesitation=elapsed-hesitateAt
+ const values=evaluate(clips,scene.mood,ms/1000,{
+  speech:scene.text?dialogue:null,
+  blink:blink>=0&&blink<=clips.blink.Meta.Duration?blink:null,
+  hesitation:hesitation>=0&&hesitation<=clips.hesitate.Meta.Duration?hesitation:null
+ })
+ if(blink>clips.blink.Meta.Duration)blinkAt=elapsed+3.8
+ for(let i=0;i<p.ids.length;i++){
+  const id=p.ids[i],target=values[id]??p.defaultValues[i]
+  const v=elapsed<.095?actor.prev[i]+(target-actor.prev[i])*elapsed/.095:target
+  p.values[i]=Math.max(p.minimumValues[i],Math.min(p.maximumValues[i],v))
+ }
+ model.update()
+ renderer.draw(model.drawables,info)
+}
+function tick(t){
+ if(!actor||paused)return
+ raf=requestAnimationFrame(tick)
+ if(t-previous<20)return
+ elapsed+=Math.max(0,t-previous)/1000;previous=t
+ draw()
+}
 export function show(who,m){
- if(who===id){m?.performanceRig?.enter(act.scene,false);return}
- const was=model;id=who;model=m
- if(was)engine.stage.removeChild(was)
- if(!m){box.classList.remove('on');engine?.stop();return}
- box.dataset.role=who
- m.performanceRig?.enter(act.scene,true)
- engine.stage.addChild(m);resize();m.update(1);pauseActors(paused);engine.render()
+ cancelAnimationFrame(raf)
+ if(!m){
+  actor=null;box.classList.remove('on')
+  return
+ }
+ const scene=bindings.get(act.scene.id)
+ if(!scene||scene.who!==who||!m.clips[scene.mood])throw Error('请核对节点绑定 '+act.scene.id)
+ const p=m.model.parameters
+ const prev=actor===m?p.values.slice():p.defaultValues.slice()
+ renderer??=surface(canvas)
+ if(actor!==m)renderer.bind(m.picture,m.model.drawables)
+ actor=m
+ actor.prev=prev
+ actor.scene={...scene,id:act.scene.id,text:act.scene.text}
+ elapsed=0;blinkAt=3.46;hesitateAt=act.scene.gesture==='hesitate'?0:Infinity
+ box.dataset.role=who;box.dataset.model=m.info.id;box.dataset.mood=scene.mood
+ resize();draw()
  box.classList.add('on')
+ pauseActors(paused)
 }
 export function pauseActors(value){
  paused=value
- if(model){value?engine.stop():engine.start()}
+ cancelAnimationFrame(raf)
+ if(!paused&&actor){previous=performance.now();raf=requestAnimationFrame(tick)}
 }
-box.onclick=e=>{e.stopPropagation();if(!paused){act.touch=performance.now()/1000;model?.performanceRig?.touch()}}
-
+box.onclick=e=>{
+ e.stopPropagation()
+ if(actor&&!paused&&elapsed>actor.clips[actor.scene.mood].Meta.Duration)blinkAt=elapsed
+}

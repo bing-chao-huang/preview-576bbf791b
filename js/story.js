@@ -1,6 +1,6 @@
-// 一行一个镜头。对白会自动按宽度断句。第三参数是原画名，第四参数是表情，第五参数是杨万里的动作编号（1 读帕、2 解谜抬头、3 呼喊、4 逼问）。
+// 一行一个镜头。对白的第四项为剧本情绪，实际 Ink 绑定按节点读取 assets/cast/lines.js。
 const n=(text,art)=>({text,art})
-const d=(who,text,art=who,mood='quiet',motion)=>({who,text,art,mood,motion})
+const d=(who,text,art=who,mood='quiet')=>({who,text,art,mood})
 const play=(game,art,who)=>({game,art,who,mood:'read'})
 const forks=(who,...options)=>({options,who,art:who})
 const end=(name,text,art)=>({name,text,art,end:true})

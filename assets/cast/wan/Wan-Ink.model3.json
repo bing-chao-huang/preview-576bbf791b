@@ -1,0 +1,71 @@
+{
+ "Version": 3,
+ "FileReferences": {
+  "Moc": "Wan-Ink.moc3",
+  "Textures": [
+   "atlas.png"
+  ],
+  "DisplayInfo": "Wan-Ink.cdi3.json",
+  "Motions": {
+   "Ink": [
+    {
+     "File": "quiet.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "read.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "fear.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "down.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "firm.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "talk.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "blink.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    },
+    {
+     "File": "hesitate.motion3.json",
+     "FadeInTime": 0.06,
+     "FadeOutTime": 0.08
+    }
+   ]
+  }
+ },
+ "Groups": [
+  {
+   "Target": "Parameter",
+   "Name": "LipSync",
+   "Ids": [
+    "ParamMouthOpenY"
+   ]
+  },
+  {
+   "Target": "Parameter",
+   "Name": "EyeBlink",
+   "Ids": [
+    "ParamEyeLOpen",
+    "ParamEyeROpen"
+   ]
+  }
+ ]
+}

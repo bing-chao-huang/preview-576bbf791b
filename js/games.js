@@ -41,7 +41,7 @@ export function puzzle(mode,finish,fail,relaxed){
  g.innerHTML=txt
  }
  function win(txt,wait=1500){
- if(done)return;done=true;act.look=0
+ if(done)return;done=true
  $('danger').classList.remove('on');$('clock').classList.remove('on')
  guide(txt?'<em>'+txt+'</em>':'');cue('step')
  later(fx.low?550:wait,finish)
@@ -98,9 +98,9 @@ export function puzzle(mode,finish,fail,relaxed){
  }
  listen(window,'resize',update)
  function next(){
- if(step===keys.length){if(head)act.solve();win(head?'金玉停拔欲将闲忽':'辞陵云过',1850);return}
+ if(step===keys.length){win(head?'金玉停拔欲将闲忽':'辞陵云过',1850);return}
  cell(keys[step]).classList.add('wanted')
- act.look=(step+1)/keys.length
+
  }
  function slide(x,y,moving=true){
  while(step<keys.length){
@@ -194,10 +194,10 @@ export function puzzle(mode,finish,fail,relaxed){
  listen(window,'resize',()=>reveal(progress))
  guide('向右抽出竹签，展开密信')
  }else if(mode==='silence'){
- act.mood='fear';act.hit=performance.now()/1000;cue('step')
- guide('柳成荫指节收紧，张了张嘴。')
- later(1500,()=>{act.talk=true})
- later(1780,()=>{act.talk=false;act.mood='down';guide('雨声里，没听见一个字。')})
+ cue('step')
+ guide('柳成荫张了张嘴。')
+ later(550,()=>act.hesitate())
+ later(2020,()=>{guide('雨声里，没听见一个字。')})
  later(3190,()=>{
  options([['听懂了，却不知怎么回令'],['没有听懂，正要拔刀']],(_,i)=>{
  if(i===0){win('只知去令',1150)}
@@ -205,6 +205,6 @@ export function puzzle(mode,finish,fail,relaxed){
  },'他为何迟疑',true)
  })
  }
- return ()=>{dead=true;anim=null;act.look=0;act.talk=false;cancelAnimationFrame(frame);cleanups.forEach(f=>f());$('danger').classList.remove('on');$('clock').classList.remove('on')}
+ return ()=>{dead=true;anim=null;cancelAnimationFrame(frame);cleanups.forEach(f=>f());$('danger').classList.remove('on');$('clock').classList.remove('on')}
 }
 

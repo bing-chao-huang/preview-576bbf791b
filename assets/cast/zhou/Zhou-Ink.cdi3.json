@@ -1,0 +1,42 @@
+{
+ "Version": 3,
+ "Parameters": [
+  {
+   "Id": "ParamEyeLOpen",
+   "GroupId": "",
+   "Name": "左眼开闭"
+  },
+  {
+   "Id": "ParamEyeROpen",
+   "GroupId": "",
+   "Name": "右眼开闭"
+  },
+  {
+   "Id": "ParamBrowLY",
+   "GroupId": "",
+   "Name": "左眉"
+  },
+  {
+   "Id": "ParamBrowRY",
+   "GroupId": "",
+   "Name": "右眉"
+  },
+  {
+   "Id": "ParamMouthOpenY",
+   "GroupId": "",
+   "Name": "开口"
+  },
+  {
+   "Id": "ParamMouthForm",
+   "GroupId": "",
+   "Name": "唇角"
+  },
+  {
+   "Id": "ParamGaze",
+   "GroupId": "",
+   "Name": "目光 · 垂眸"
+  }
+ ],
+ "ParameterGroups": [],
+ "Parts": []
+}

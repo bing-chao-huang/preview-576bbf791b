@@ -59,6 +59,8 @@ button.rod:after{content:'›';color:#ffe19a;position:absolute;top:37%;left:110%
 #panel{z-index:8;background:radial-gradient(ellipse at 60% 70%,#101b26f7,#070a10f9);pointer-events:auto;animation:appear .35s both}
 #panel h2{position:absolute;top:5%;left:7%;font:clamp(24px,4.8cqh,45px) var(--b);letter-spacing:.16em;color:var(--pale);margin:0}
 .close{position:absolute;top:3%;right:5%}
+.debug-toggle{position:absolute;top:5.8%;right:12%;height:2.1em;padding:0 .9em;border:1px solid #d5b36d55;border-radius:999px;color:#cdbb98;font-size:clamp(12px,1.7cqh,18px);letter-spacing:.08em;transition:.25s}
+.debug-toggle:hover,.debugging .debug-toggle{color:#ffe6a9;border-color:#e7c477;box-shadow:0 0 14px #d3a04444;background:#b37b251c}
 .map{position:absolute;inset:20% 10% 23% 9%}
 .map svg{width:100%;height:100%;overflow:visible}
 .map path{fill:none;stroke:#b89a604a;stroke-width:1.5;vector-effect:non-scaling-stroke}
@@ -67,14 +69,25 @@ button.rod:after{content:'›';color:#ffe19a;position:absolute;top:37%;left:110%
 .map button:disabled{color:#928c80;cursor:default}
 .map b{display:block;position:relative;margin:auto;background:#12161f;width:1.05em;height:1.05em;border:1px solid;transform:rotate(45deg);box-shadow:0 0 13px #b1883a48}
 .map b:after{content:'';position:absolute;inset:24%;background:currentColor}
+.map b em{position:absolute;inset:-.18em;z-index:1;display:grid;place-items:center;transform:rotate(-45deg);font:normal .72em var(--s);color:#f9e7b5;text-shadow:0 0 5px #000}
 .map span{position:absolute;top:88%;white-space:nowrap;left:50%;transform:translateX(-50%);background:#0b1018dc}
+.map span small{display:block;margin-top:.25em;font:normal .56em var(--s);letter-spacing:.12em;color:#bda984;opacity:.82;text-align:center}
+.map button[data-kind=interaction] b{border-radius:28%;transform:rotate(45deg);box-shadow:0 0 13px #b1883a48,0 0 0 1px #d6ad5f33}
+.map button[data-kind=ending] b{border-radius:50%;transform:none}
+.map button[data-kind=ending] b em{transform:none}
+.map button[data-kind=choice] b{border-radius:50%;background:#151923}
 .map .now b,.map button:enabled:hover b{box-shadow:0 0 17px #eac172;background:#87652e}
 .map .here b{outline:1px solid #ffd66b;outline-offset:.28em}
+.map-legend{position:absolute;left:8%;right:8%;bottom:11%;display:flex;justify-content:center;gap:1.6em;font-size:clamp(12px,1.8cqh,19px);letter-spacing:.08em;color:#c8b48b;pointer-events:none}
+.map-legend span::first-letter{color:#edc876}
+.map-legend .interaction{color:#edc876}.map-legend .choice{color:#dfc79a}.map-legend .ending{color:#a99b84}
+.debug-list{position:absolute;left:8%;right:8%;bottom:2%;height:20%;display:flex;gap:1.4em;overflow-x:auto;overflow-y:hidden;padding:.45em 0 .25em;border-top:1px solid #e6c98035;scrollbar-width:thin;scrollbar-color:#b78c4b55 transparent}
+.debug-list section{min-width:max-content;display:flex;align-items:center;gap:.38em}.debug-list h3{font:clamp(13px,1.8cqh,19px) var(--b);color:#ebce91;margin:0 .25em 0 0;writing-mode:vertical-rl}.debug-list h3 small{font:normal .65em var(--s);color:#9e9178;margin-top:.35em}.debug-node{display:inline-flex;flex-direction:column;gap:.22em}.debug-node button{font-size:clamp(11px,1.45cqh,16px);padding:.25em .45em;border:1px solid #d4b7754d;color:#d9c9a6;white-space:nowrap;background:#0c1119b8}.debug-node button:hover{color:#ffe8ad;border-color:#edca79;background:#352815b8}.debug-node button[data-debug-prev]{font-size:.75em;color:#aa9b7c;border-style:dashed}
 #panel p.info{position:absolute;bottom:3%;left:6%;right:6%;text-align:center;font-size:var(--ui);line-height:1.8;color:#d9c8aa;margin:0}
 .log{position:absolute;inset:17% 9% 9%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:clamp(16px,2.75cqh,29px);scrollbar-width:thin}
 .log div{display:grid;grid-template-columns:5em 1fr;line-height:1.85;border-bottom:1px solid #fada8721;padding:.59em 0}
 .log b{color:var(--gold);font-weight:400}
-@container (height < 480px){.menu .option{min-height:42px}.note{gap:1em}#play .menu{width:49%}.heading{margin:0 0 2cqh}.map{inset:18% 10% 27% 9%}#panel p.info{line-height:1.5}.map button{padding:.5em}.map span{top:92%}}
+@container (height < 480px){.menu .option{min-height:42px}.note{gap:1em}#play .menu{width:49%}.heading{margin:0 0 2cqh}.map{inset:18% 10% 27% 9%}#panel p.info{line-height:1.5}.map button{padding:.5em}.map span{top:92%}.map-legend{bottom:12%}.debug-list{height:23%;bottom:1%}.debug-list h3{font-size:12px}}
 @container (aspect-ratio < 1.58){#play .verse{left:29%}#play .menu{width:52%;left:33%}.note{gap:.92em}.strip{width:58%;font-size:2.3cqw}.option{padding-inline:9%}}
 
 button.rod.open:after{display:none}

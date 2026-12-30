@@ -1,4 +1,4 @@
-import {act} from './actors.js'
+import {playVoice,preloadVoice,stopVoice} from './voice.js'
 export const $=id=>document.getElementById(id)
 const root=$('stage'),sky=$('weather'),front=$('spark'),ctx=sky.getContext('2d'),ink=front.getContext('2d')
 export const fx={art:'pigeon',paused:false,sound:false,low:matchMedia('(prefers-reduced-motion:reduce)').matches}
@@ -10,7 +10,7 @@ export function ctr(el){
  const b=el.getBoundingClientRect();return xy({clientX:b.left+b.width/2,clientY:b.top+b.height/2})
 }
 let W,H,last=0,parts=[],audio,vol,amb,buffer
-const voiceCache=new Map();let voiceChannel=null;let voiceToken=0;let voiceUnlocked=false
+let dialogue
 const flecks=Array.from({length:168},()=>[Math.random(),Math.random(),Math.random()])
 new ResizeObserver(()=>{
  W=root.clientWidth;H=root.clientHeight
@@ -19,7 +19,7 @@ new ResizeObserver(()=>{
 }).observe(root)
 export function burst(el,n=26,force=1,fire=false){
  const [x,y]=Array.isArray(el)?el:ctr(el)
- if(parts.length>150)parts.splice(0,parts.length-150);if(!fire)act.hit=performance.now()/1000
+ if(parts.length>150)parts.splice(0,parts.length-150)
  for(let i=0;i<n;i++){
  const a=Math.random()*Math.PI*2,v=(.07+Math.random()*.26)*H*force
  parts.push({x,y,u:Math.cos(a)*v,v:fire?-v*1.23:Math.sin(a)*v,d:0,life:.36+Math.random()*.58,r:.6+Math.random()*1.7,fire})}
@@ -61,29 +61,20 @@ function draw(t){
  parts=parts.filter(p=>p.d<p.life)
 }
 requestAnimationFrame(draw)
-// 现场合成风雨、纸响、刀声，不加载音轨。
-function unlockVoice(){
- if(voiceUnlocked)return
- const probe=new Audio('assets/voice/pre-01.mp3');probe.muted=true;probe.preload='auto'
- probe.play().then(()=>{probe.pause();probe.currentTime=0;voiceUnlocked=true}).catch(()=>{})
+// 共用一次手势唤起的上下文。挂起时人声、音效和口型时钟一起暂停。
+export function speak(id,text,fail){
+ if(fx.sound)playVoice(audio,dialogue,id,text,fail)
 }
-export function playVoice(node){
- const key=typeof node==='string'?node:node?.id
- if(!key||!fx.sound)return
- const token=++voiceToken
- const src='assets/voice/'+key+'.mp3'
- let audioEl=voiceCache.get(key)
- if(!audioEl){audioEl=new Audio(src);audioEl.preload='auto';audioEl.volume=.92;voiceCache.set(key,audioEl)}
- if(voiceChannel&&voiceChannel!==audioEl){voiceChannel.pause();voiceChannel.currentTime=0}
- voiceChannel=audioEl;audioEl.currentTime=0
- audioEl.play().catch(()=>{})
- audioEl.onended=()=>{if(token===voiceToken)voiceChannel=null}
+export function warmVoice(id){if(fx.sound)preloadVoice(audio,id)}
+export function syncSound(){
+ if(!audio)return
+ if(!fx.paused&&fx.sound)audio.resume().catch(e=>console.warn('音频恢复失败',e))
+ else audio.suspend().catch(()=>{})
 }
-export function stopVoice(){voiceToken++;if(voiceChannel){voiceChannel.pause();voiceChannel.currentTime=0;voiceChannel=null}}
 export function sound(toggle){
  if(toggle&&!audio){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return
- audio=new AC();vol=audio.createGain();vol.gain.value=0;vol.connect(audio.destination)
+ audio=new AC();dialogue=audio.createGain();dialogue.gain.value=.96;dialogue.connect(audio.destination);vol=audio.createGain();vol.gain.value=0;vol.connect(audio.destination)
  buffer=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
  const data=buffer.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -92,9 +83,9 @@ export function sound(toggle){
  noise.connect(lp).connect(amb).connect(vol);noise.start()
  }
  fx.sound=toggle
- if(toggle)unlockVoice()
+ syncSound()
  if(!toggle)stopVoice()
- if(audio){if(toggle)audio.resume();vol.gain.setTargetAtTime(toggle?.76:0,audio.currentTime,.12)}
+ if(audio){vol.gain.setTargetAtTime(toggle?.76:0,audio.currentTime,.12)}
 }
 export function mix(){if(amb)amb.gain.setTargetAtTime(fx.paused?0:['dock','blade','liu','lin'].includes(fx.art)?.165:['boat','archive'].includes(fx.art)?.026:.068,audio.currentTime,.19)}
 export function cue(type='mark'){

@@ -1,11 +1,21 @@
 import {names,chapter,flow,sequence} from './story.js'
 import {roles,prepare,show,pauseActors,act} from './actors.js'
-import {$,cue,fx,mix,sound,playVoice,stopVoice,burst,xy} from './fx.js'
+import {$,cue,fx,mix,sound,speak,warmVoice,syncSound,burst,xy} from './fx.js'
+import {stopVoice,voice,trial,isLocal,narration,yangTrial} from './voice.js'
+import {nodeId} from './performance.js'
 import {puzzle,options} from './games.js'
 const root=$('stage'),cap=$('caption'),play=$('play'),log=[],path=[],checkpoints={},images={},panel=$('panel')
-let key='',index=0,row={},vars={},live=true,auto=false,relaxed=false,locked=false,cleanup,art='',token=0,liveSeq=0,retry,loading=false
+let key='',index=0,row={},vars={},live=true,auto=false,relaxed=false,locked=false,cleanup,art='',token=0,liveSeq=0,retry,loading=false,debugMode=false
+const params=new URLSearchParams(location.search)
+const audition=trial&&params.get('start')==='yang'
+const localCast=isLocal&&params.get('cast')
+const shortcuts={wan:['letter',11],zhou:['zhou',4],lin:['dock',3],liu:['dock',12],yang:['letter',2]}
+let muteChosen=false,firstStart=true
+const here=()=>nodeId(key,index)
+const hasAudio=()=>!!(narration[here()]||isLocal&&yangTrial[here()])
 const wait=t=>new Promise(r=>setTimeout(r,fx.low?Math.min(60,t):t))
 const icons={
+ replay:'<path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/><path d="M10 9l5 3-5 3Z"/>',
  tree:'<path d="M4 12h7V5h7M11 12v7h7"/><circle cx="4" cy="12" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="20" cy="19" r="2"/>',
  log:'<path d="M4 4h15v16H4zM7 4v16M10 9h6M10 13h5"/>',
  audio:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/>',
@@ -19,6 +29,7 @@ const icon=n=>'<svg class="icon" viewBox="0 0 24 24">'+icons[n]+'</svg>'
 function buttons(){
  const home=!key
  const list=[['live','Live2D',null,live],['log','回看','log'],['auto','自动',auto?'pause':'auto',auto],['audio',fx.sound?'静音':'声音',fx.sound?'audio':'mute'],['tree','星轨','tree'],['turn','竖屏','turn']]
+ if(!home&&hasAudio())list.splice(2,0,['replay','重听本句','replay'])
  $('tools').innerHTML=list.filter(([i])=>(!home||['audio','live','turn'].includes(i))&&(i!=='turn'||document.body.classList.contains('turned')&&innerWidth<innerHeight)).map(([id,n,ic,on])=>'<button data-id="'+id+'" title="'+n+'" class="'+(on?'active':'')+'" aria-label="'+n+'" aria-pressed="'+!!on+'">'+(ic?icon(ic):'')+(!ic||id==='tree'?n:'')+'</button>').join('')
 }
 let noticeId
@@ -91,32 +102,52 @@ function paginate(source){
  const out=[];for(let i=0;i<lines.length;i+=2)out.push(lines.slice(i,i+2).join('\n'))
  return out
 }
+let offset=0
 function beginPage(){
+ offset=pages.slice(0,page).join('').replaceAll('\n','').length
  printing=true;cursor=0;age=0;cap.classList.remove('ready')
  letters=Array.from(pages[page]);ready=0;autoWait=0;seen=performance.now()
  text.replaceChildren(...letters.map(c=>{
  const part=document.createElement('span');part.textContent=c;part.style.opacity=0;return part
  }))
+ if(row.who&&!voice())act.speak(pages[page])
  if(fx.low)fill()
 }
 function fill(){
  if(!printing)return
  for(const c of text.children){c.className='';c.style.opacity=1}
- printing=act.talk=false;cap.classList.add('ready');autoWait=1200+letters.length*68
+ printing=false;cap.classList.add('ready');autoWait=voice()?290:1200+letters.length*68
 }
 function print(dt){
  if(fx.paused||!row.text||row.end||locked)return
+ const line=voice()
  age+=dt
  if(printing){
- while(age>=ready&&cursor<letters.length){
- const span=text.children[cursor],s=letters[cursor++];span.className='ink';span.style.opacity=1
- // 给扬声、压低声音和短句留出可见的口型与停顿。
- const cadence=row.who!=='yang'?51:row.motion===3?172:row.mood==='down'?131:row.motion===4?95:80
- ready+=/[。！？]/.test(s)?238:/[，……、]/.test(s)?135:cadence
- act.talk=!!row.who&&!/[，。！？、……]/.test(s)
+  // 字幕使用独立的打字机节奏。语音继续播放并驱动口型，但不会把文字卡在录音切点上。
+  const ms=age
+  while(cursor<letters.length){
+   const ch=letters[cursor],time=ready
+   if(ms<time)break
+   const span=text.children[cursor++];span.className='ink';span.style.opacity=1
+   if(ch!=='\n')offset++
+   ready=time+(/[。！？]/.test(ch)?135:/[，……、]/.test(ch)?88:row.who?64:52)
+  }
+  if(cursor===letters.length&&(ms>=ready+90||line?.done))fill()
+ }else if(auto){
+  if(line&&!line.done){
+   if(page+1<pages.length&&line.ms>=(line.times?.[offset]??Infinity))advance()
+   return
+  }
+  if((autoWait-=dt)<=0)advance()
  }
- if(cursor===letters.length&&age>ready+150)fill()
- }else if(auto&&(autoWait-=dt)<=0)advance()
+}
+function readLine(){
+ if(row.text&&!row.end)speak(here(),row.text,()=>tip('语音未能载入，可点重听'))
+}
+function replay(){
+ if(locked||fx.paused||!hasAudio()||!row.text)return
+ if(!fx.sound){sound(true);muteChosen=false;buttons()}
+ stopVoice();act.stop();readLine();page=0;beginPage()
 }
 function animate(t){print(Math.min(100,t-seen));seen=t;requestAnimationFrame(animate)}
 requestAnimationFrame(animate)
@@ -146,6 +177,7 @@ function restore(p,easy=false){
 }
 function next(){
  if(locked||fx.paused)return
+ if(audition&&here()==='letter-08'){auto=false;return}
  if(index+1<sequence(key,vars).length)index++
  else enter(flow[key])
  render()
@@ -172,20 +204,20 @@ function ending(){
 async function render(){
  stopVoice()
  const seq=++token
- locked=true;cleanup?.();cleanup=null;act.talk=printing=false
+ locked=true;cleanup?.();cleanup=null;act.stop();printing=false
  if(play.children.length){play.classList.add('leave');await wait(315)}
  if(seq!==token)return
  play.replaceChildren();play.classList.remove('leave');cap.classList.remove('ready');text.textContent=''
  const prev=row;row=shot()
+ root.dataset.node=here()
+ warmVoice(here())
  root.classList.remove('cover');root.classList.toggle('final',!!row.end)
  root.dataset.mode=row.game?'game':row.options?'choice':row.end?'end':'read'
  $('loc').innerHTML=chapter[key][1]+(key==='cross'?'':'<i></i>'+chapter[key][0])
  if(row.end)$('loc').innerHTML=''
  const tag=$('tag'),name=names[row.who]||''
  if(tag.textContent!==name){tag.textContent=name;if(name)tag.animate([{opacity:0},{opacity:1}],{duration:530})}
- act.mood=row.mood||'quiet';act.look=0
- act.scene={choice:!!row.options,cloth:key==='letter'&&row.who==='yang',
-  exp:({quiet:1,read:2,fear:3,down:4,firm:5})[act.mood]||1}
+ act.scene={id:here(),text:row.text}
  const changed=backdrop()!==art
  buttons()
  await paint()
@@ -194,12 +226,10 @@ async function render(){
  warm(ahead)
  if(!ahead.length&&flow[key])warm(sequence(flow[key],vars).slice(0,2))
  if(row.options)for(const [,k] of row.options)warm(sequence(k,vars).slice(0,1))
- if(fx.sound&&row.text&&!row.who){
-  const voiceKey=key+'-'+String(index+1).padStart(2,'0')
-  if(['pre-01','pre-02','pre-03','pre-04','pre-05','pre-06','pre-07','letter-01','letter-02'].includes(voiceKey))playVoice(voiceKey)
- }
+ if(ahead.length)warmVoice(nodeId(key,index+1))
+ else if(flow[key])warmVoice(nodeId(flow[key],0))
  if(live){const upcoming=ahead.find(r=>r.who&&r.who!==row.who);if(upcoming)prepare(upcoming.who).catch(()=>{})}
- if(changed||row.motion===3)await wait(prev.game?330:row.motion===3?175:245)
+ if(changed)await wait(prev.game?330:245)
  if(seq!==token)return
  locked=false
  if(index===0&&['zhou','wan','dock','safe','escape'].includes(key)&&!fx.low){
@@ -217,37 +247,54 @@ async function render(){
  else if(row.end){ending();cue('step')}
  else{
  log.push([name||'旁白',row.text])
- pages=paginate(row.text);page=0;beginPage()
+ readLine();pages=paginate(row.text);page=0;beginPage()
  }
 }
 function home(){
- stopVoice();token++;cleanup?.();cleanup=null;key='';row={art:'pigeon'};act.talk=auto=printing=locked=false
+ stopVoice();token++;cleanup?.();cleanup=null;key='';row={art:'pigeon'};act.stop();auto=printing=locked=false;delete root.dataset.node
  root.className='cover';root.dataset.mode='home';$('tag').textContent=$('loc').textContent=text.textContent='';play.replaceChildren();cap.classList.remove('ready');buttons();paint();warm(sequence('pre',{}).slice(0,3))
 }
 async function start(){
  if(key||locked)return
  locked=true
- if(!fx.sound)sound(true)
+ if(!fx.sound&&!muteChosen)sound(true)
  cue('paper');vars={via:'',trust:0,clue:0,flaw:0};log.length=path.length=0;relaxed=false;Object.keys(checkpoints).forEach(k=>delete checkpoints[k])
  if(live)prepare('yang').catch(()=>{})
- root.classList.remove('cover');await wait(385);enter('pre');render()
+ const test=firstStart&&audition;firstStart=false
+ if(trial)auto=true
+ warmVoice(test?'letter-03':'pre-01')
+ root.classList.remove('cover');await wait(385)
+ if(test){
+  enter('pre');enter('letter');index=2
+  $('start').innerHTML='<b></b>启&nbsp; 卷<b></b>'
+  document.querySelector('#home p').textContent='一句诗落定，生死已判。'
+ }else enter('pre')
+ render()
 }
 function pause(){
  fx.paused=!!document.hidden||!panel.hidden||(matchMedia('(orientation:portrait)').matches&&!document.body.classList.contains('turned'))
- pauseActors(fx.paused);mix()
+ pauseActors(fx.paused);syncSound();mix()
 }
 function close(){panel.hidden=true;panel.innerHTML='';pause()}
 function open(kind){
  if(!panel.hidden||!key||locked)return
  panel.hidden=false;pause()
- panel.innerHTML='<h2>'+(kind==='tree'?'金丝星轨':'前情回看')+'</h2><button class="close" aria-label="返回">'+icon('x')+'</button>'
- panel.querySelector('button').onclick=close
+ panel.dataset.panel=kind
+ panel.classList.toggle('debugging',kind==='tree'&&debugMode)
+ panel.innerHTML='<h2>'+(kind==='tree'?'金丝星轨':'前情回看')+'</h2>'+
+  (kind==='tree'?'<button class="debug-toggle" id="debug-toggle" aria-pressed="'+debugMode+'">'+(debugMode?'调试中':'调试')+'</button>':'')+
+  '<button class="close" aria-label="返回">'+icon('x')+'</button>'
+ panel.querySelector('.close').onclick=close
+ if(kind==='tree')panel.querySelector('#debug-toggle').onclick=()=>{debugMode=!debugMode;close();open('tree')}
  if(kind==='log'){
  const div=document.createElement('div');div.className='log';panel.append(div)
  for(const [who,line] of log){const r=document.createElement('div'),b=document.createElement('b');b.textContent=who;r.append(b,line);div.append(r)}
  div.scrollTop=div.scrollHeight;return
  }
  const nodes={pre:[0,45],letter:[16,45],cross:[32,45],zhou:[49,7],wan:[49,86],dock:[64,45],duel:[81,45],escape:[99,45],safe:[81,86],lost:[99,7]}
+ const nodeKinds={pre:'story',letter:'interaction',cross:'choice',zhou:'interaction',wan:'interaction',dock:'interaction',duel:'interaction',escape:'ending',safe:'ending',lost:'ending'}
+ const kindMarks={story:'·',interaction:'✦',choice:'◇',ending:'●'}
+ const kindNames={story:'剧情',interaction:'互动',choice:'分支',ending:'结局'}
  const edges=['pre letter','letter cross','cross zhou','cross wan','cross dock','zhou dock','wan dock','zhou safe','wan safe','dock duel','duel escape','duel lost','dock lost']
  const tree=document.createElement('div');tree.className='map';panel.append(tree)
  tree.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+edges.map(e=>{
@@ -260,9 +307,43 @@ function open(kind){
  for(const [k,[x,y]] of Object.entries(nodes)){
  const btn=document.createElement('button')
  btn.style.cssText='left:'+x+'%;top:'+y+'%';btn.className=(path.includes(k)?'now ':'')+(k===key?'here':'')
- btn.disabled=!checkpoints[k];btn.innerHTML='<b></b><span>'+chapter[k][0]+'</span>';btn.onclick=()=>restore(checkpoints[k]);tree.append(btn)
+  btn.dataset.kind=nodeKinds[k];btn.title=kindNames[nodeKinds[k]]+(debugMode?' · 调试直达':'')
+  btn.disabled=!debugMode&&!checkpoints[k]
+  btn.innerHTML='<b><em>'+kindMarks[nodeKinds[k]]+'</em></b><span>'+chapter[k][0]+'<small>'+kindNames[nodeKinds[k]]+'</small></span>'
+  btn.onclick=()=>debugMode?debugGoto(k,0):restore(checkpoints[k]);tree.append(btn)
  }
- panel.insertAdjacentHTML('beforeend','<p class="info">点亮的星位可回溯　·　长舟需破柳局，护卷需周府放行或竹签暗记，超时则失手<br>飞鸽信任 '+vars.trust+'　　线索 '+vars.clue+'　　柳成荫破绽 '+vars.flaw+'</p>')
+ const legend='<div class="map-legend"><span class="story">· 剧情</span><span class="interaction">✦ 互动</span><span class="choice">◇ 分支</span><span class="ending">● 结局</span></div>'
+ panel.insertAdjacentHTML('beforeend',legend)
+ if(debugMode){
+  const list=document.createElement('div');list.className='debug-list';
+  for(const route of Object.keys(nodes)){
+   const section=document.createElement('section');section.innerHTML='<h3>'+chapter[route][0]+'<small>'+route+'</small></h3>'
+   const seq=sequence(route,{via:route,trust:1,clue:1,flaw:1})||[]
+   seq.forEach((item,i)=>{
+    const id=nodeId(route,i),type=item.game?'互动':item.options?'分支':item.end?'结局':item.who?'对白':'旁白'
+    const wrap=document.createElement('span');wrap.className='debug-node'
+    wrap.innerHTML='<button data-debug="'+route+'|'+i+'" title="直达此节点">'+id+' · '+type+'</button>'+(i>0?'<button data-debug-prev="'+route+'|'+i+'" title="进入此节点前一节">前一节</button>':'')
+    section.append(wrap)
+   });list.append(section)
+  }
+  panel.append(list)
+  list.querySelectorAll('[data-debug]').forEach(button=>button.onclick=()=>{
+   const [route,at]=button.dataset.debug.split('|');debugGoto(route,Number(at))
+  })
+  list.querySelectorAll('[data-debug-prev]').forEach(button=>button.onclick=()=>{
+   const [route,at]=button.dataset.debugPrev.split('|');debugGoto(route,Number(at),true)
+  })
+ }else panel.insertAdjacentHTML('beforeend','<p class="info">点亮的星位可回溯　·　✦ 表示含游戏式互动的节点<br>飞鸽信任 '+vars.trust+'　　线索 '+vars.clue+'　　柳成荫破绽 '+vars.flaw+'</p>')
+}
+
+function debugState(route){
+ const via=['zhou','wan','dock','duel','escape','safe','lost'].includes(route)?route:''
+ return {via,trust:1,clue:1,flaw:1}
+}
+function debugGoto(route,at,previous=false){
+ const seq=sequence(route,debugState(route))||[]
+ const target=Math.max(0,Math.min(seq.length-1,at-(previous?1:0)))
+ close();key=route;index=target;vars=debugState(route);log.length=path.length=0;path.push('debug',route);relaxed=true;render()
 }
 $('tools').onclick=async e=>{
  const id=e.target.closest('button')?.dataset.id
@@ -275,7 +356,13 @@ $('tools').onclick=async e=>{
  if(key&&row.who){loading=true;try{await paint()}finally{loading=false}}
  }
  if(id==='auto'){auto=!auto;tip(auto?'自动读句　·　机关处停下':'手动读句');buttons()}
- if(id==='audio'){sound(!fx.sound);cue();buttons()}
+ if(id==='replay')replay()
+ if(id==='audio'){
+  muteChosen=fx.sound;sound(!fx.sound)
+  if(fx.sound&&hasAudio()&&!locked)replay()
+  else if(!fx.sound&&printing){age=ready;autoWait=1200}
+  buttons()
+ }
  if(['log','tree'].includes(id))open(id)
  if(id==='turn'){document.body.classList.remove('turned');resized()}
 }
@@ -301,7 +388,19 @@ window.addEventListener('keydown',e=>{
 })
 // 可分享的入场位置，只改本次起点。所有回溯记录均只在内存中。
 async function boot(){
- const mode=new URLSearchParams(location.search).get('start')
+ const mode=params.get('start')
+ if(audition){
+  home()
+  $('start').innerHTML='<b></b>试&nbsp; 听<b></b>'
+  document.querySelector('#home p').textContent='杨万里 · 血诗预警'
+  prepare('yang').catch(()=>{})
+  return
+ }
+ if(localCast&&Object.hasOwn(shortcuts,localCast)){
+  const [scene,startAt]=shortcuts[localCast]
+  vars={via:'',trust:0,clue:0,flaw:0};enter('cross');enter(scene);index=startAt
+  await render();return
+ }
  if(!['poem','live','yang'].includes(mode)){home();return}
  root.classList.remove('cover');live=mode!=='poem';vars={via:'',trust:0,clue:0,flaw:0}
  enter('pre')
