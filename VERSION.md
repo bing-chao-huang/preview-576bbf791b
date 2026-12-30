@@ -2,6 +2,16 @@
 
 线上地址会随 `main` 分支持续更新。
 
+## v1.4.1
+
+- 更新时间：2026-12-30
+- 线上体验：[GitHub Pages](https://bing-chao-huang.github.io/preview-576bbf791b/)
+- 代码仓库：[GitHub Repository](https://github.com/bing-chao-huang/preview-576bbf791b)
+- 更新概述
+  - 修复 `escape-02` 林子方语音切片，移除结尾滴滴声并更新口型时间轴
+  - 收录已验收的完整角色对白音频与当前交互版本
+  - 保留 v1.4.0 的 Live2D、星轨调试和节点音频能力
+
 ## v1.4.0
 
 - 更新时间：2026-12-30

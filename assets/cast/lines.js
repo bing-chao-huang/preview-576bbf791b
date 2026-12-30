@@ -105,6 +105,13 @@ export const lines = [
   "人物对话"
  ],
  [
+  "zhou-11",
+  "zhou",
+  "down",
+  "",
+  "互动"
+ ],
+ [
   "zhou-12",
   "zhou",
   "firm",

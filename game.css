@@ -25,7 +25,6 @@
 .verse .beam{position:absolute;width:76%;height:1.34em;left:0;background:linear-gradient(transparent,#efc36240,transparent);border-block:1px solid #f9d78966;box-shadow:0 0 24px #ffc33b18;pointer-events:none}
 .beam:before,.beam:after{content:'';position:absolute;top:50%;width:.26em;height:.26em;transform:translateY(-50%) rotate(45deg);background:#d9a353;box-shadow:0 0 7px gold;left:-.14em}
 .beam:after{left:auto;right:-.14em}
-#thread{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 5px #ffb634)}
 #play .guide{position:absolute;bottom:max(6.5cqh,env(safe-area-inset-bottom));left:7%;right:7%;text-align:center;color:#f3dfb1;font-size:clamp(15px,min(3.15cqh,2.25cqw),29px);letter-spacing:.13em;text-shadow:0 2px 6px #000,0 0 15px #000;line-height:1.7}
 .guide em,.decrypted{font:clamp(26px,6cqh,68px) var(--b);color:#fff3be;text-shadow:0 0 10px #d98d33,0 0 30px #ff993054;letter-spacing:.44em;animation:inPlace .54s both}
 @keyframes glow{0%,100%{opacity:.32}50%{opacity:1}}
@@ -108,3 +107,46 @@ button.rod.open:after{display:none}
 #play .menu .option,.heading{white-space:nowrap}
 @container (width < 695px){#play .menu{width:51%}#play .option{font-size:clamp(13px,2.45cqw,16px);padding-inline:10%;gap:.8em}#tools button{min-width:34px}#tools{gap:.1cqw}#loc{letter-spacing:.04em;font-size:12px}}
 @container (height < 420px){#play .guide em{font-size:5.5cqh}#play .verse{top:46%}#play .verse .g{touch-action:none}#play .guide{bottom:max(5.8cqh,env(safe-area-inset-bottom))}#clock{bottom:3%}#alert{top:67%}#stage #words{font-size:min(4.45cqh,2.65cqw)}}
+
+/* 烛影焚笺：程序噪声遮罩与热边，不使用矩形 clip-path */
+.burn-stage{position:absolute;inset:0;pointer-events:none}
+.burn-stage .note,.burn-stage .hot{pointer-events:auto}
+.note{transition:translate .16s ease-out,filter .25s ease,box-shadow .25s ease;will-change:translate,mask-image;--heat:0}
+.note.burning{filter:sepia(.78) brightness(.55) saturate(1.35) drop-shadow(0 0 8px #ff7d2b);box-shadow:0 6px 36px #000a,0 0 calc(8px + var(--heat)*18px) #f05b2e99}
+.note.burning:after{content:'';position:absolute;inset:2%;border:2px solid #ff7134;opacity:calc(.35 + var(--heat)*.6);filter:blur(1px);mix-blend-mode:screen;pointer-events:none}
+.hot{transform:translate(-50%,-50%) scale(calc(1 + var(--heat,0)*.14));transition:transform .16s ease,filter .16s ease;filter:saturate(calc(1 + var(--heat,0)*.8)) brightness(calc(1 + var(--heat,0)*.22))}
+.hot.ignited{animation:flamePulse .26s ease-in-out infinite alternate}
+@keyframes flamePulse{from{box-shadow:0 0 15px #ffb42d8a,inset 0 0 15px #ffcf6c7d}to{box-shadow:0 0 29px #ff642ddd,inset 0 0 22px #ffe08a99}}
+.burn-reveal{position:absolute;left:52%;top:39%;display:flex;gap:.7em;opacity:0;transform:translateY(14px);pointer-events:none;color:#ffe5a1;font:clamp(28px,6cqh,70px) var(--b);letter-spacing:.25em;text-shadow:0 0 9px #ffab3a,0 0 32px #ec5e2444}
+.burn-reveal.on{opacity:1;transform:none}
+.burn-reveal span{opacity:0;transform:translateY(10px)}
+.burn-reveal.on span{animation:ashReveal .62s var(--ease) forwards}
+.burn-reveal.on span:nth-child(2){animation-delay:.25s}.burn-reveal.on span:nth-child(3){animation-delay:.5s}.burn-reveal.on span:nth-child(4){animation-delay:.75s}
+@keyframes ashReveal{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+/* 金丝星轨：仅调整树面板的层级与可读性，不改变正文舞台 */
+#panel[data-panel=tree] .map{transform:translateY(-3vh)}
+#panel[data-panel=tree] .map button{font-family:"LXGW WenKai","Kaiti SC","STKaiti",serif;font-size:clamp(15px,1.8vw,19px);letter-spacing:.12em;padding:.75em .55em}
+#panel[data-panel=tree] .map b{width:26px;height:26px}
+#panel[data-panel=tree] .map button span{top:86%;font-size:.9em;line-height:1.25}
+#panel[data-panel=tree] .map span small{font-size:11px;color:#bda984;letter-spacing:.14em}
+#panel[data-panel=tree] .map-stats{position:absolute;left:0;right:0;bottom:9%;display:flex;justify-content:center;gap:28px;pointer-events:none}
+#panel[data-panel=tree] .map-stats span{position:static;transform:none;white-space:nowrap;padding:.38em 1em;border:1px solid #c9a85f70;border-radius:999px;background:#17150fd0;box-shadow:0 0 14px #bd8e3b22;color:#e8c978;font:14px "LXGW WenKai","Kaiti SC","STKaiti",serif;letter-spacing:.08em}
+#panel[data-panel=tree] .map-footer{position:absolute;left:6%;right:6%;bottom:18px;display:flex;justify-content:center;align-items:center;gap:1.2em;pointer-events:none}
+#panel[data-panel=tree] .map-footer .map-legend{position:static;display:flex;gap:1.2em;font-size:12px;letter-spacing:.05em;color:rgba(234,226,211,.55)}
+#panel[data-panel=tree] .map-footer .map-legend .interaction{color:rgba(234,226,211,.55)}
+#panel[data-panel=tree] .map-footer .map-legend .choice{color:rgba(234,226,211,.55)}
+#panel[data-panel=tree] .map-footer .map-legend .ending{color:rgba(234,226,211,.55)}
+#panel[data-panel=tree] .map-hint{position:static;transform:none;white-space:nowrap;background:none;font:12px "LXGW WenKai","Kaiti SC","STKaiti",serif;letter-spacing:.05em;color:rgba(234,226,211,.55)}
+#panel[data-panel=tree] .debug-list{bottom:2%;height:20%}
+#panel[data-panel=tree].debugging .map-stats{bottom:calc(20% + 60px)}
+#panel[data-panel=tree].debugging .map-footer{bottom:14px;gap:.8em}
+#panel[data-panel=tree].debugging .debug-list{bottom:52px;height:20%}
+#panel[data-panel=tree] .debug-bubble{position:absolute;z-index:4;min-width:150px;padding:10px 12px;border:1px solid #d8b86b88;border-radius:10px;background:#121923f5;box-shadow:0 8px 26px #0009;display:flex;flex-direction:column;gap:7px;color:#ead6a4;font:13px "LXGW WenKai","Kaiti SC","STKaiti",serif;letter-spacing:.08em}
+#panel[data-panel=tree] .debug-bubble span{color:#a99776;font-size:11px}
+#panel[data-panel=tree] .debug-bubble button{padding:5px 10px;border:1px solid #d3b36a55;border-radius:999px;background:#211c14;color:#e8c978;font:13px inherit;cursor:pointer}
+#panel[data-panel=tree] .debug-bubble button:hover{border-color:#e8c978;background:#3a2a16}
+@container (height < 480px){#panel[data-panel=tree] .map b{width:24px;height:24px}#panel[data-panel=tree] .map-stats{gap:14px}#panel[data-panel=tree] .map-stats span{font-size:12px;padding:.3em .7em}#panel[data-panel=tree] .map-footer{gap:.7em}#panel[data-panel=tree] .map-footer .map-legend,#panel[data-panel=tree] .map-hint{font-size:11px}}
+/* 调试模式不再占用底部调试列表，底部信息保持与正式星轨一致 */
+#panel[data-panel=tree].debugging .map-stats{bottom:9%}
+#panel[data-panel=tree].debugging .map-footer{bottom:18px}

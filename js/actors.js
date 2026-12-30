@@ -24,7 +24,11 @@ export const act={
   speech={start:elapsed,spans}
  },
  stop(){speech=null},
- hesitate(){if(actor?.who==='liu')hesitateAt=elapsed}
+ hesitate(){if(actor?.who==='liu')hesitateAt=elapsed},
+ expression(name){
+  const fallback={Exp_Y01:'quiet',Exp_Y02:'read',Exp_Y03:'fear',Exp_Y04:'down',Exp_Y05:'firm'}[name]
+  if(actor&&fallback){actor.scene.mood=fallback;box.dataset.expression=name}
+ }
 }
 
 function sdk(){

@@ -88,3 +88,15 @@ svg.icon{width:clamp(20px,3.4cqh,34px);height:auto;fill:none;stroke:currentColor
 @container (aspect-ratio < 1.52){#home{width:48%;left:4%}h1{font-size:12cqw}.shot[data-a=yang] img,.shot[data-a=liu] img{object-position:53% center}#cast{left:43%;width:57%}}
 @media(prefers-reduced-motion:reduce){*,*:after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}}
 
+
+/* 开篇入场与机关顶层特效 */
+.story-vfx-layer{z-index:18;pointer-events:none;mix-blend-mode:screen}
+#stage.opening-flight #world{filter:brightness(.46) saturate(.82);transition:filter .55s ease}
+#stage.opening-flight #shade{background:linear-gradient(180deg,#02060bd0,#02060b82 48%,#02060be8)}
+#stage.opening-flight #play,#stage.opening-flight #caption,#stage.opening-flight header,#stage.opening-flight #tag{opacity:0;transition:opacity .28s}
+#stage.opening-land #world{filter:brightness(.72) saturate(.86)}
+#stage.opening-land #light{opacity:.62}
+
+#auto-hint{position:absolute;z-index:7;top:max(8.5cqh,calc(env(safe-area-inset-top) + 3.5cqh));right:var(--r);display:flex;align-items:center;gap:.55em;padding:.42em .45em .42em .85em;border:1px solid #d7b97066;border-radius:999px;background:#141b25dc;color:#eed28d;font-size:clamp(11px,1.5cqh,15px);letter-spacing:.05em;box-shadow:0 6px 22px #0006;animation:hintIn .36s ease both;pointer-events:auto}
+#auto-hint button{width:1.35em;height:1.35em;border-radius:50%;color:#d8be80;font-size:1.2em;line-height:1}
+#auto-hint.hide{animation:hintOut .26s ease both}@keyframes hintIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}@keyframes hintOut{from{opacity:1}to{opacity:0;transform:translateY(-7px)}}

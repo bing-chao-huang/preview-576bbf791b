@@ -10,6 +10,8 @@ export function ctr(el){
  const b=el.getBoundingClientRect();return xy({clientX:b.left+b.width/2,clientY:b.top+b.height/2})
 }
 let W,H,last=0,parts=[],audio,vol,amb,buffer
+const particlePool=Array.from({length:240},()=>({x:0,y:0,u:0,v:0,d:0,life:0,r:0,fire:false,ash:false,ring:false}))
+let entryFlightState=null
 let dialogue
 const flecks=Array.from({length:168},()=>[Math.random(),Math.random(),Math.random()])
 new ResizeObserver(()=>{
@@ -17,20 +19,53 @@ new ResizeObserver(()=>{
  const r=Math.min(devicePixelRatio,1.6)
  for(const c of [sky,front]){c.width=W*r;c.height=H*r;c.getContext('2d').scale(r,r)}
 }).observe(root)
-export function burst(el,n=26,force=1,fire=false){
+export function burst(el,n=26,force=1,fire=false,ash=false){
  const [x,y]=Array.isArray(el)?el:ctr(el)
- if(parts.length>150)parts.splice(0,parts.length-150)
  for(let i=0;i<n;i++){
- const a=Math.random()*Math.PI*2,v=(.07+Math.random()*.26)*H*force
- parts.push({x,y,u:Math.cos(a)*v,v:fire?-v*1.23:Math.sin(a)*v,d:0,life:.36+Math.random()*.58,r:.6+Math.random()*1.7,fire})}
- if(!fire&&n>15)parts.push({x,y,d:0,life:.54,ring:true})
+  const p=particlePool.find(p=>!parts.includes(p));if(!p)break
+  const a=Math.random()*Math.PI*2,v=(.07+Math.random()*.26)*H*force
+  Object.assign(p,{x,y,u:Math.cos(a)*v,v:fire?-v*1.23:Math.sin(a)*v,d:0,life:.36+Math.random()*.58,r:.6+Math.random()*1.7,fire,ash,ring:false});parts.push(p)
+ }
+ if(!fire&&n>15){const p=particlePool.find(p=>!parts.includes(p));if(p)Object.assign(p,{x,y,d:0,life:.54,r:0,fire:false,ash:false,ring:true}),parts.push(p)}
+}
+export function clearParticles(){
+ parts.length=0
+ entryFlightState=null
+ ink.clearRect(0,0,W,H)
+}
+export function entryFlight(duration=3500,onPhase=()=>{}){
+ return new Promise(resolve=>{entryFlightState={start:performance.now(),duration,phase:false,onPhase,resolve}})
+}
+function drawEntry(t){
+ const e=entryFlightState;if(!e)return
+ const k=Math.min(1,Math.max(0,(t-e.start)/e.duration))
+ if(!e.phase&&k>.64){e.phase=true;e.onPhase('cloth')}
+ const sx=W*.78,sy=H*.25,ex=W*.48,ey=H*.58
+ const q=u=>{const x=sx+(ex-sx)*u,y=sy+(ey-sy)*u- H*.16*Math.sin(Math.PI*u);return [x,y]}
+ const u=Math.min(1,Math.max(0,(k-.06)/.70)),[x,y]=q(u)
+ ink.save();ink.globalCompositeOperation='lighter'
+ // 金色引导弧线，跟随飞鸽逐步显现
+ ink.strokeStyle='rgba(239,194,92,.78)';ink.lineWidth=Math.max(1,W*.0012);ink.shadowBlur=12;ink.shadowColor='#e7a93f'
+ ink.beginPath();for(let i=0;i<=36*u;i++){const p=q(i/36);i?ink.lineTo(...p):ink.moveTo(...p)}ink.stroke()
+ // 灰羽粒子聚合成飞鸽轮廓，粒子固定池避免连续创建
+ for(let i=0;i<62;i++){
+  const seed=i*19.17%1, drift=(1-u)*(.35+seed*.65), px=x+(seed-.5)*W*.055*drift, py=y+(i%9-4)*H*.008*drift
+  ink.globalAlpha=(.24+.55*seed)*(k<.22?k/.22:1)*(k>.87?(1-k)/.13:1)
+  ink.fillStyle=i%4?'#aeb8b6':'#e1d7bb';ink.beginPath();ink.arc(px,py,Math.max(1,W*.0013+seed*W*.0022),0,Math.PI*2);ink.fill()
+ }
+ if(k>.18&&k<.9){
+  ink.globalAlpha=.8*(k>.78?(1-k)/.12:1);ink.fillStyle='#d2d5c6';ink.beginPath();ink.ellipse(x,y,W*.014,H*.008,-.22,0,Math.PI*2);ink.fill()
+  ink.strokeStyle='#ebe5c9';ink.lineWidth=Math.max(1,W*.0011);ink.beginPath();ink.moveTo(x-W*.008,y);ink.quadraticCurveTo(x-W*.025,y-H*.012,x-W*.039,y+H*.006);ink.moveTo(x+W*.008,y);ink.quadraticCurveTo(x+W*.025,y-H*.011,x+W*.039,y+H*.006);ink.stroke()
+ }
+ ink.restore()
+ if(k>=1){entryFlightState=null;e.resolve()}
 }
 function draw(t){
  requestAnimationFrame(draw)
  if(t-last<22||!W||fx.paused)return
  const dt=Math.min(.06,(t-last)/1000);last=t
  ctx.clearRect(0,0,W,H)
- const rain=['alley','dock','lin','liu','blade','city','study'].includes(fx.art)
+ const rain=['alley','dock','lin','liu','blade','city','study','pigeon','cloth','boat'].includes(fx.art)
  if(!fx.low){
  ctx.save()
  if(fx.art==='study'){ctx.beginPath();ctx.rect(W*.41,H*.06,W*.41,H*.41);ctx.clip()}
@@ -55,10 +90,11 @@ function draw(t){
  g.addColorStop(0,'#ffd25cc9');g.addColorStop(.23,'#f8ba3844');g.addColorStop(1,'#ffb23300');ink.fillStyle=g
  ink.beginPath();ink.arc(p.x,p.y,R,0,7);ink.fill();ink.strokeStyle='#ffe499bb';ink.stroke();continue}
  p.x+=p.u*dt;p.y+=p.v*dt;p.u*=.936;p.v=p.v*.95+dt*H*.09
- ink.fillStyle=p.fire?'#ff8b2a':'#f5ab36';ink.beginPath();ink.arc(p.x,p.y,p.r*2,0,7);ink.globalAlpha*=.32;ink.fill()
+ ink.fillStyle=p.ash?'#a4a198':p.fire?'#ff8b2a':'#f5ab36';ink.beginPath();ink.arc(p.x,p.y,p.r*2,0,7);ink.globalAlpha*=.32;ink.fill()
  ink.fillStyle='#ffe8a5';ink.globalAlpha*=3;ink.beginPath();ink.arc(p.x,p.y,p.r,0,7);ink.fill()
  }
  parts=parts.filter(p=>p.d<p.life)
+ drawEntry(t)
 }
 requestAnimationFrame(draw)
 // 共用一次手势唤起的上下文。挂起时人声、音效和口型时钟一起暂停。
@@ -87,7 +123,7 @@ export function sound(toggle){
  if(!toggle)stopVoice()
  if(audio){vol.gain.setTargetAtTime(toggle?.76:0,audio.currentTime,.12)}
 }
-export function mix(){if(amb)amb.gain.setTargetAtTime(fx.paused?0:['dock','blade','liu','lin'].includes(fx.art)?.165:['boat','archive'].includes(fx.art)?.026:.068,audio.currentTime,.19)}
+export function mix(){if(!amb)return;const outdoor=['dock','blade','liu','lin','boat'].includes(fx.art);const level=fx.paused?0:outdoor?.165:fx.art==='archive'?.026:.045;amb.gain.setTargetAtTime(level,audio.currentTime,.19)}
 export function cue(type='mark'){
  if(!fx.sound||!audio)return
  const t=audio.currentTime

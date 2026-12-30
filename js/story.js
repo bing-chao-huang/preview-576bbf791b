@@ -54,7 +54,7 @@ export function sequence(key,s){
  n('杜甫的《江南逢李龟年》。每句第二个字，都用朱砂圈了出来。','fire'),
  d('zhou','王九是花……你是飞鸽网的人？','zhou','fear'),
  n('杨万里不答。良久，周必大点点头，拿起了那页不该留下的诗笺。','fire'),
- play('burn','fire'),
+ play('burn','fire','zhou'),
  {...d('zhou','好……老夫在暗中助你。但只有这一次。','zhou','firm'),reward:'trust'},
  forks('zhou',['携暗卫驰援码头','dock'],['请周相放行，先取诗卷','safe'])],
  wan:[

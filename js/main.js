@@ -1,18 +1,18 @@
 import {names,chapter,flow,sequence} from './story.js'
 import {roles,prepare,show,pauseActors,act} from './actors.js'
 import {$,cue,fx,mix,sound,speak,warmVoice,syncSound,burst,xy} from './fx.js'
-import {stopVoice,voice,trial,isLocal,narration,yangTrial} from './voice.js'
+import {stopVoice,voice,trial,isLocal,narration,yangTrial,castVoice} from './voice.js'
 import {nodeId} from './performance.js'
 import {puzzle,options} from './games.js'
 const root=$('stage'),cap=$('caption'),play=$('play'),log=[],path=[],checkpoints={},images={},panel=$('panel')
-let key='',index=0,row={},vars={},live=true,auto=false,relaxed=false,locked=false,cleanup,art='',token=0,liveSeq=0,retry,loading=false,debugMode=false
+let key='',index=0,row={},vars={},live=true,auto=true,relaxed=false,locked=false,cleanup,art='',token=0,liveSeq=0,retry,loading=false,debugMode=false
 const params=new URLSearchParams(location.search)
 const audition=trial&&params.get('start')==='yang'
 const localCast=isLocal&&params.get('cast')
 const shortcuts={wan:['letter',11],zhou:['zhou',4],lin:['dock',3],liu:['dock',12],yang:['letter',2]}
 let muteChosen=false,firstStart=true
 const here=()=>nodeId(key,index)
-const hasAudio=()=>!!(narration[here()]||isLocal&&yangTrial[here()])
+const hasAudio=()=>!!(narration[here()]||castVoice[here()]||isLocal&&yangTrial[here()])
 const wait=t=>new Promise(r=>setTimeout(r,fx.low?Math.min(60,t):t))
 const icons={
  replay:'<path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/><path d="M10 9l5 3-5 3Z"/>',
@@ -37,6 +37,13 @@ function tip(text){
  $('notice').textContent=text;clearTimeout(noticeId)
  $('notice').animate([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0',offset:.18},{opacity:1,offset:.75},{opacity:0}],{duration:2000,fill:'both'})
  noticeId=setTimeout(()=>$('notice').textContent='',2030)
+}
+function autoHint(){
+ const el=$('auto-hint'); if(!el)return
+ el.hidden=false; el.classList.remove('hide');
+ const close=()=>{el.classList.add('hide');setTimeout(()=>{el.hidden=true},260);clearTimeout(close.timer)}
+ el.querySelector('button').onclick=close
+ close.timer=setTimeout(close,5000)
 }
 function load(a){
  if(!images[a]){const img=new Image();img.src='art/'+a+'.webp';images[a]=img.decode().catch(()=>{delete images[a]})}
@@ -251,7 +258,7 @@ async function render(){
  }
 }
 function home(){
- stopVoice();token++;cleanup?.();cleanup=null;key='';row={art:'pigeon'};act.stop();auto=printing=locked=false;delete root.dataset.node
+ stopVoice();token++;cleanup?.();cleanup=null;key='';row={art:'pigeon'};act.stop();auto=true;printing=locked=false;delete root.dataset.node
  root.className='cover';root.dataset.mode='home';$('tag').textContent=$('loc').textContent=text.textContent='';play.replaceChildren();cap.classList.remove('ready');buttons();paint();warm(sequence('pre',{}).slice(0,3))
 }
 async function start(){
@@ -268,8 +275,8 @@ async function start(){
   enter('pre');enter('letter');index=2
   $('start').innerHTML='<b></b>启&nbsp; 卷<b></b>'
   document.querySelector('#home p').textContent='一句诗落定，生死已判。'
- }else enter('pre')
- render()
+ }else {enter('pre');index=0}
+ render();autoHint()
 }
 function pause(){
  fx.paused=!!document.hidden||!panel.hidden||(matchMedia('(orientation:portrait)').matches&&!document.body.classList.contains('turned'))
@@ -291,17 +298,17 @@ function open(kind){
  for(const [who,line] of log){const r=document.createElement('div'),b=document.createElement('b');b.textContent=who;r.append(b,line);div.append(r)}
  div.scrollTop=div.scrollHeight;return
  }
- const nodes={pre:[0,45],letter:[16,45],cross:[32,45],zhou:[49,7],wan:[49,86],dock:[64,45],duel:[81,45],escape:[99,45],safe:[81,86],lost:[99,7]}
+ const nodes={pre:[6,47],letter:[20,47],cross:[34,47],zhou:[50,14],wan:[50,80],dock:[63,47],duel:[77,47],escape:[93,47],safe:[77,80],lost:[93,14]}
  const nodeKinds={pre:'story',letter:'interaction',cross:'choice',zhou:'interaction',wan:'interaction',dock:'interaction',duel:'interaction',escape:'ending',safe:'ending',lost:'ending'}
- const kindMarks={story:'·',interaction:'✦',choice:'◇',ending:'●'}
+ const kindMarks={story:'◇',interaction:'✦',choice:'◈',ending:'●'}
  const kindNames={story:'剧情',interaction:'互动',choice:'分支',ending:'结局'}
  const edges=['pre letter','letter cross','cross zhou','cross wan','cross dock','zhou dock','wan dock','zhou safe','wan safe','dock duel','duel escape','duel lost','dock lost']
  const tree=document.createElement('div');tree.className='map';panel.append(tree)
  tree.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+edges.map(e=>{
  const [a,b]=e.split(' '),[x,y]=nodes[a],[u,v]=nodes[b],mid=(x+u)/2
  let curve='M'+x+' '+y+' C'+mid+' '+y+' '+mid+' '+v+' '+u+' '+v
- if(e==='zhou safe')curve='M49 7 C74 7 69 86 81 86'
- if(e==='dock lost')curve='M64 45 C78 0 85 7 99 7'
+ if(e==='zhou safe')curve='M50 14 C68 14 67 80 77 80'
+ if(e==='dock lost')curve='M63 47 C76 10 82 14 93 14'
  return '<path class="'+(path.includes(a)&&path[path.indexOf(a)+1]===b?'now':'')+'" d="'+curve+'"/>'
  }).join('')+'</svg>'
  for(const [k,[x,y]] of Object.entries(nodes)){
@@ -310,30 +317,41 @@ function open(kind){
   btn.dataset.kind=nodeKinds[k];btn.title=kindNames[nodeKinds[k]]+(debugMode?' · 调试直达':'')
   btn.disabled=!debugMode&&!checkpoints[k]
   btn.innerHTML='<b><em>'+kindMarks[nodeKinds[k]]+'</em></b><span>'+chapter[k][0]+'<small>'+kindNames[nodeKinds[k]]+'</small></span>'
-  btn.onclick=()=>debugMode?debugGoto(k,0):restore(checkpoints[k]);tree.append(btn)
+  btn.onclick=()=>debugMode?((nodeKinds[k]==='interaction'||nodeKinds[k]==='choice')?debugBubble(btn,k):debugGoto(k,0)):restore(checkpoints[k]);tree.append(btn)
  }
- const legend='<div class="map-legend"><span class="story">· 剧情</span><span class="interaction">✦ 互动</span><span class="choice">◇ 分支</span><span class="ending">● 结局</span></div>'
- panel.insertAdjacentHTML('beforeend',legend)
- if(debugMode){
-  const list=document.createElement('div');list.className='debug-list';
-  for(const route of Object.keys(nodes)){
-   const section=document.createElement('section');section.innerHTML='<h3>'+chapter[route][0]+'<small>'+route+'</small></h3>'
-   const seq=sequence(route,{via:route,trust:1,clue:1,flaw:1})||[]
-   seq.forEach((item,i)=>{
-    const id=nodeId(route,i),type=item.game?'互动':item.options?'分支':item.end?'结局':item.who?'对白':'旁白'
-    const wrap=document.createElement('span');wrap.className='debug-node'
-    wrap.innerHTML='<button data-debug="'+route+'|'+i+'" title="直达此节点">'+id+' · '+type+'</button>'+(i>0?'<button data-debug-prev="'+route+'|'+i+'" title="进入此节点前一节">前一节</button>':'')
-    section.append(wrap)
-   });list.append(section)
-  }
-  panel.append(list)
-  list.querySelectorAll('[data-debug]').forEach(button=>button.onclick=()=>{
-   const [route,at]=button.dataset.debug.split('|');debugGoto(route,Number(at))
-  })
-  list.querySelectorAll('[data-debug-prev]').forEach(button=>button.onclick=()=>{
-   const [route,at]=button.dataset.debugPrev.split('|');debugGoto(route,Number(at),true)
-  })
- }else panel.insertAdjacentHTML('beforeend','<p class="info">点亮的星位可回溯　·　✦ 表示含游戏式互动的节点<br>飞鸽信任 '+vars.trust+'　　线索 '+vars.clue+'　　柳成荫破绽 '+vars.flaw+'</p>')
+ const legend='<div class="map-legend"><span class="story">◇ 剧情</span><span class="interaction">✦ 互动</span><span class="choice">◈ 分支</span><span class="ending">● 结局</span></div>'
+ const stats='<div class="map-stats"><span>飞鸽信任 '+vars.trust+'</span><span>线索 '+vars.clue+'</span><span>柳成荫破绽 '+vars.flaw+'</span></div>'
+ const footer='<div class="map-footer">'+legend+'<span class="map-hint">点亮的星位可回溯　·　✦ 表示含游戏式互动的节点</span></div>'
+ panel.insertAdjacentHTML('beforeend',stats+footer)
+
+}
+
+function debugEntry(route,previous=false){
+ const seq=sequence(route,debugState(route))||[]
+ const at=seq.findIndex(item=>item.game||item.options)
+ if(at<0)return 0
+ return Math.max(0,at-(previous?1:0))
+}
+
+function debugBubble(anchor,route){
+ panel.querySelector('.debug-bubble')?.remove()
+ const seq=sequence(route,debugState(route))||[]
+ const at=seq.findIndex(item=>item.game||item.options)
+ const kind=at>=0&&seq[at].options?'选项':'互动'
+ const bubble=document.createElement('div');bubble.className='debug-bubble'
+ bubble.innerHTML='<span>调试跳转</span><button data-action="play">剧情播放</button><button data-action="direct">直达'+kind+'</button>'
+ panel.append(bubble)
+ const p=panel.getBoundingClientRect(),r=anchor.getBoundingClientRect()
+ bubble.style.left=Math.max(12,Math.min(p.width-190,r.left-p.left-30))+'px'
+ bubble.style.top=Math.max(72,Math.min(p.height-82,r.bottom-p.top+10))+'px'
+ bubble.querySelector('[data-action="play"]').onclick=()=>{bubble.remove();debugGoto(route,0)}
+ bubble.querySelector('[data-action="direct"]').onclick=()=>{
+  bubble.remove()
+  if(route==='cross'){
+   const prev=sequence('letter',debugState('letter'))||[]
+   close();key='letter';index=Math.max(0,prev.length-1);vars=debugState('letter');log.length=path.length=0;path.push('debug','letter');relaxed=true;render()
+  }else debugGoto(route,debugEntry(route,true))
+ }
 }
 
 function debugState(route){
