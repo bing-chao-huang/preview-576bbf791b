@@ -3,13 +3,13 @@ import {roles,prepare,show,pauseActors,act} from './actors.js'
 import {$,cue,fx,mix,sound,speak,warmVoice,syncSound,burst,xy} from './fx.js'
 import {stopVoice,voice,trial,isLocal,narration,yangTrial,castVoice} from './voice.js'
 import {nodeId} from './performance.js'
-import {puzzle,options} from './games.js'
+import {puzzle,options,warmBurn} from './games.js'
 const root=$('stage'),cap=$('caption'),play=$('play'),log=[],path=[],checkpoints={},images={},panel=$('panel')
 let key='',index=0,row={},vars={},live=true,auto=true,relaxed=false,locked=false,cleanup,art='',token=0,liveSeq=0,retry,loading=false,debugMode=false
 const params=new URLSearchParams(location.search)
 const audition=trial&&params.get('start')==='yang'
 const localCast=isLocal&&params.get('cast')
-const shortcuts={wan:['letter',11],zhou:['zhou',4],lin:['dock',3],liu:['dock',12],yang:['letter',2]}
+const shortcuts={burn:['zhou',10],wan:['letter',11],zhou:['zhou',4],lin:['dock',3],liu:['dock',12],yang:['letter',2]}
 let muteChosen=false,firstStart=true
 const here=()=>nodeId(key,index)
 const hasAudio=()=>!!(narration[here()]||castVoice[here()]||isLocal&&yangTrial[here()])
@@ -52,8 +52,9 @@ function load(a){
 function warm(list){for(const r of list)if(r?.art)load(r.art)}
 const persons=Object.keys(names)
 function backdrop(){
+ if(key==='zhou')return 'zhouRoomClean'
  if(!live||!roles[row.who]||!persons.includes(row.art))return row.art
- return key==='zhou'?'zhouRoom':['dock','duel','escape'].includes(key)?'dock':'study'
+ return ['dock','duel','escape'].includes(key)?'dock':'study'
 }
 async function paint(){
  const gen=++liveSeq,who=live&&roles[row.who]&&row.who||null
@@ -80,9 +81,10 @@ async function paint(){
   img.animate([{transform:'scale(1.043) translateX('+dir*1.32+'%)'},{transform:'scale(1.043) translateX('+dir*-.9+'%)'}],{duration:11200,easing:'cubic-bezier(.16,.57,.31,.99)',fill:'forwards'})
  }
  fx.art=art=a;mix()
+ // 周府底图已去掉烛光，暖光只由烛台机关自己的 warmth 层负责。
  $('light').style.visibility=['study','fire','pigeon','yang','zhouRoom','zhou','archive','roll','wan'].includes(a)?'visible':'hidden'
- $('light').style.setProperty('--lx',({study:15,fire:72,zhouRoom:19,zhou:34,wan:94,yang:94,pigeon:96,archive:46})[a]+'%')
- $('light').style.setProperty('--ly',({study:53,fire:30,zhouRoom:69,pigeon:39})[a]+'%')
+ $('light').style.setProperty('--lx',({study:15,fire:72,zhouRoomClean:19,zhouRoom:19,wan:94,yang:94,pigeon:96,archive:46})[a]+'%')
+ $('light').style.setProperty('--ly',({study:53,fire:30,zhouRoomClean:69,zhouRoom:69,pigeon:39})[a]+'%')
  if(a==='blade')cue('blade')
  if(a==='pipa'&&key==='letter')cue('string')
  if(['cloth','pipa','roll'].includes(a))cue('paper')
@@ -212,10 +214,12 @@ async function render(){
  stopVoice()
  const seq=++token
  locked=true;cleanup?.();cleanup=null;act.stop();printing=false
- if(play.children.length){play.classList.add('leave');await wait(315)}
+ const prev=row
+ const seamlessBurnHandoff=prev.game==='burn'&&here()==='zhou-12'
+ if(play.children.length&&!seamlessBurnHandoff){play.classList.add('leave');await wait(315)}
  if(seq!==token)return
  play.replaceChildren();play.classList.remove('leave');cap.classList.remove('ready');text.textContent=''
- const prev=row;row=shot()
+ row=shot()
  root.dataset.node=here()
  warmVoice(here())
  root.classList.remove('cover');root.classList.toggle('final',!!row.end)
@@ -231,6 +235,7 @@ async function render(){
  if(seq!==token)return
  const ahead=sequence(key,vars).slice(index+1,index+2)
  warm(ahead)
+ if(ahead[0]?.game==='burn')warmBurn().catch(()=>{})
  if(!ahead.length&&flow[key])warm(sequence(flow[key],vars).slice(0,1))
  if(row.options)for(const [,k] of row.options)warm(sequence(k,vars).slice(0,1))
  if(ahead.length)warmVoice(nodeId(key,index+1))
@@ -428,7 +433,8 @@ async function boot(){
  }
  if(localCast&&Object.hasOwn(shortcuts,localCast)){
   const [scene,startAt]=shortcuts[localCast]
-  vars={via:'',trust:0,clue:0,flaw:0};enter('cross');enter(scene);index=startAt
+  if(localCast==='burn')load('pigeon') // Consume the cover preload for local return-to-title.
+  vars={via:localCast==='burn'?'zhou':'',trust:0,clue:0,flaw:0};enter('cross');enter(scene);index=startAt
   await render();return
  }
  if(!['poem','live','yang'].includes(mode)){home();return}

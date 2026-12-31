@@ -1,8 +1,10 @@
 import {$,ctr,xy,burst,clearParticles,fx,cue} from './fx.js'
 import {poems} from './story.js'
 import {act} from './actors.js'
+import {mountInteraction} from './interactions/index.js?v=151-zhou'
 const stage=$('stage'),el=$('play')
 const clamp=v=>Math.min(1,Math.max(v,0))
+export {warmBurn} from './interactions/zhou-burn.js'
 export function options(items,choose,heading='一念生死',mini=false){
  el.innerHTML='<div class="menu '+(mini?'mini':'')+'"><div class="heading">'+heading+'</div>'+items.map((v,i)=>'<button class="option" style="animation-delay:'+i*.085+'s"><i>'+'壹贰叁'[i]+'</i>'+v[0]+'</button>').join('')+'</div>'
  el.querySelectorAll('.option').forEach((btn,i)=>btn.onclick=()=>{
@@ -12,6 +14,7 @@ export function options(items,choose,heading='一念生死',mini=false){
 }
 export function puzzle(mode,finish,fail,relaxed){
  let jobs=[],cleanups=[],dead=false,done=false,deadline=0,elapsed=0,clock=false,previous=performance.now()
+ const modernModes=['burn','bamboo','align','trace','head']
  const W=()=>stage.clientWidth,H=()=>stage.clientHeight
  function later(duration,cb){jobs.push({at:elapsed+duration,cb})}
  const head=mode==='head',line=mode==='align',trace=mode==='trace'
@@ -32,7 +35,7 @@ export function puzzle(mode,finish,fail,relaxed){
  }
  frame=requestAnimationFrame(loop)
  function startTimer(){
- if(clock||relaxed||(!line&&!trace))return
+ if(clock||relaxed||(!line&&!trace)||modernModes.includes(mode))return
  deadline=24000;clock=true;$('clock').firstChild.style.transform='none';$('clock').classList.add('on');$('danger').classList.add('on')
  }
  function guide(txt){
@@ -43,6 +46,8 @@ export function puzzle(mode,finish,fail,relaxed){
  function win(txt,wait=1500){
  if(done)return;done=true
  $('danger').classList.remove('on');$('clock').classList.remove('on')
+ // The four-character reveal and fade are already timed by the lamp.
+ if(mode==='burn'){finish();return}
  guide(txt?'<em>'+txt+'</em>':'');cue('step')
  later(fx.low?550:wait,finish)
  }
@@ -63,7 +68,10 @@ export function puzzle(mode,finish,fail,relaxed){
  burst(node,hard?44:23);cue()
  if(!fx.low&&hard)$('world').animate([{translate:'0px'},{translate:'-3px 1px'},{translate:'2px -1px'},{translate:'0px'}],150)
  }
- if(head||line||trace){
+ let modernCleanup=null
+ if(modernModes.includes(mode)){
+  modernCleanup=mountInteraction(mode,{el,poems,act,burst,cue,guide,win,later,listen,drag,ctr,dist,W,H,setAnim:fn=>{anim=fn},clearParticles,elapsed:()=>elapsed})
+ }else if(head||line||trace){
  const [title,...cols]=poems[head?0:line?1:2]
  el.innerHTML='<div class="touch verse '+(head?'':'narrow')+'"><div class="title">'+title+'</div>'+cols.map((row,i)=>'<div class="col">'+Array.from(row,(c,j)=>'<button class="g" data-key="'+i+j+'">'+c+'</button>').join('')+'</div>').join('')+'</div>'
  const v=el.firstChild,cell=k=>v.querySelector('[data-key="'+k+'"]'),col=v.querySelector('.col')
@@ -111,35 +119,6 @@ export function puzzle(mode,finish,fail,relaxed){
  guide(head?'从右向左，划过每句首字':'取字之法已变，循金光连成新令')
  next()
  }
- }else if(mode==='burn'){
- el.innerHTML='<div class="burn-stage"><button class="touch note" aria-label="拖动诗笺">'+poems[1].slice(1).map(l=>'<span>'+l[0]+'<strong>'+l[1]+'</strong>'+l.slice(2)+'</span>').join('')+'</button><button class="hot" aria-label="烛火"></button><div class="burn-reveal" aria-live="polite"><span>王</span><span>九</span><span>是</span><span>花</span></div></div>'
- const scene=el.firstChild,note=scene.querySelector('.note'),flame=scene.querySelector('.hot'),reveal=scene.querySelector('.burn-reveal')
- function target(){let ratio=Math.max(W()/1874,H()/1050);flame.style.left=(W()*.5+.22*1874*ratio)+'px';flame.style.top=(H()*.45-.15*1050*ratio)+'px'}
- target();listen(window,'resize',target)
- let burning=false,burnStart=0,lastAsh=0,lastMask=-1
- const maskCanvas=document.createElement('canvas');maskCanvas.width=160;maskCanvas.height=96
- const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true})
- const holes=[[.22,.28,.105],[.67,.39,.12],[.48,.74,.09]]
- function mask(progress){
-  if(lastMask>=0&&Math.abs(progress-lastMask)<.025&&progress<1)return
-  lastMask=progress
-  const img=maskCtx.createImageData(maskCanvas.width,maskCanvas.height),d=img.data
-  for(let y=0;y<maskCanvas.height;y++)for(let x=0;x<maskCanvas.width;x++){
-   const nx=x/(maskCanvas.width-1),ny=y/(maskCanvas.height-1),edge=Math.min(nx,1-nx,ny,1-ny)
-   const noise=(Math.sin(nx*37.1+ny*11.7)+Math.sin(nx*13.3-ny*41.8)+Math.sin((nx+ny)*73.2))*.035
-   let alpha=edge+noise>progress*.72?255:0
-   for(const [hx,hy,hr] of holes)if(Math.hypot(nx-hx,ny-hy)<hr*(.15+progress*1.1)&&progress>.22)alpha=0
-   const i=(y*maskCanvas.width+x)*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=alpha
-  }
-  maskCtx.putImageData(img,0,0);const url=maskCanvas.toDataURL('image/png');note.style.webkitMaskImage=`url(${url})`;note.style.maskImage=`url(${url})`;note.style.webkitMaskSize='100% 100%';note.style.maskSize='100% 100%'
- }
- function burn(){
-  if(burning||done)return;burning=true;burnStart=elapsed;lastAsh=elapsed;cue('fire');guide('');note.classList.add('burning');flame.classList.add('ignited');act.expression('Exp_Y02')
-  anim=()=>{const k=clamp((elapsed-burnStart)/2100),[cx,cy]=ctr(note),w=note.offsetWidth,h=note.offsetHeight;mask(k);note.style.setProperty('--burn-progress',k);flame.style.setProperty('--heat',String(1+k*.55));if(elapsed-lastAsh>.045){lastAsh=elapsed;burst([cx+w*(.18+Math.random()*.64),cy-h*.48+Math.random()*h*.18],1,.34,true,Math.random()>.35)}if(k>=1){anim=null;note.hidden=true;reveal.classList.add('on');act.expression('Exp_Y03');later(650,()=>{if(!dead)act.expression('Exp_Y05')});win('王九是花',2250)}}
- }
- function move(x,y,dx,dy){if(burning)return;note.style.transition='none';note.style.translate=dx+'px '+dy+'px';note.dataset.dx=dx;note.dataset.dy=dy;const [a,b]=ctr(flame),[u,v]=ctr(note),heat=clamp(1-dist(x,y,a,b)/(H()*.42));flame.style.setProperty('--heat',String(1+heat*.65));note.style.setProperty('--heat',String(heat));if(dist(x,y,a,b)<.115*H()||Math.abs(u-a)<note.offsetWidth*.52&&Math.abs(v-b)<note.offsetHeight*.5)burn()}
- drag(note,move,()=>{if(!burning){note.style.transition='translate .36s';note.style.translate='0px 0px';note.dataset.dx=note.dataset.dy=0;guide('把诗笺拖向火苗，或轻点烛火')}})
- flame.onclick=burn;note.onclick=e=>{if(!e.detail)burn()};guide('拖动诗笺，让纸角触到烛火')
  }else if(mode==='roster'){
  el.innerHTML='<div class="folio touch"><div class="leaf"><small>闽中十景诗　·　其一</small>'+
  ['潮退空洲见白沙','暮云收尽客还家','沈舟夜泊青溪渡','一岸渔灯照荻花'].map((l,i)=>'<button data-line="'+i+'">'+l+'</button>').join('')+
@@ -188,6 +167,6 @@ export function puzzle(mode,finish,fail,relaxed){
  },'他为何迟疑',true)
  })
  }
- return ()=>{dead=true;anim=null;cancelAnimationFrame(frame);clearParticles();cleanups.forEach(f=>f());$('danger').classList.remove('on');$('clock').classList.remove('on')}
+ return ()=>{dead=true;anim=null;cancelAnimationFrame(frame);modernCleanup?.();clearParticles();cleanups.forEach(f=>f());$('danger').classList.remove('on');$('clock').classList.remove('on')}
 }
 

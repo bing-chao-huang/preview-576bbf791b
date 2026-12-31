@@ -27,7 +27,13 @@ export const act={
  hesitate(){if(actor?.who==='liu')hesitateAt=elapsed},
  expression(name){
   const fallback={Exp_Y01:'quiet',Exp_Y02:'read',Exp_Y03:'fear',Exp_Y04:'down',Exp_Y05:'firm'}[name]
-  if(actor&&fallback){actor.scene.mood=fallback;box.dataset.expression=name}
+  if(actor&&fallback){
+   if(actor.scene.id==='zhou-11'){
+    actor.faceStart=elapsed
+    if(name==='Exp_Y03')blinkAt=elapsed+2
+   }
+   actor.scene.mood=fallback;box.dataset.expression=name
+  }
  }
 }
 
@@ -74,7 +80,7 @@ new ResizeObserver(resize).observe(canvas)
 function draw(){
  const {model,clips,info,scene}=actor
  const p=model.parameters,line=voice()
- const ms=elapsed*1000
+ const ms=(elapsed-(actor.faceStart||0))*1000
  const dialogue=line?.id===scene.id ? line : speech&&{ms:(elapsed-speech.start)*1000,spans:speech.spans}
  const blink=elapsed-blinkAt,hesitation=elapsed-hesitateAt
  const values=evaluate(clips,scene.mood,ms/1000,{
@@ -108,12 +114,18 @@ export function show(who,m){
  if(!scene||scene.who!==who||!m.clips[scene.mood])throw Error('请核对节点绑定 '+act.scene.id)
  const p=m.model.parameters
  const prev=actor===m?p.values.slice():p.defaultValues.slice()
+ const previousScene=actor?.scene?.id
+ const seamlessZhouDialogue=actor===m&&previousScene==='zhou-11'&&act.scene.id==='zhou-12'
  renderer??=surface(canvas)
  if(actor!==m)renderer.bind(m.picture,m.model.drawables)
  actor=m
- actor.prev=prev
+ if(!seamlessZhouDialogue){
+  actor.faceStart=0
+  if(act.scene.id==='zhou-11'||box.dataset.role==='zhou')delete box.dataset.expression
+  actor.prev=prev
+  elapsed=0;blinkAt=3.46;hesitateAt=act.scene.gesture==='hesitate'?0:Infinity
+ }
  actor.scene={...scene,id:act.scene.id,text:act.scene.text}
- elapsed=0;blinkAt=3.46;hesitateAt=act.scene.gesture==='hesitate'?0:Infinity
  box.dataset.role=who;box.dataset.model=m.info.id;box.dataset.mood=scene.mood
  resize();draw()
  box.classList.add('on')
