@@ -91,7 +91,7 @@ export function sequence(key,s){
  duel:[
  d('yang','朝辞白帝彩云间，千里江陵一日还。','dock','firm'),
  d('yang','两岸猿声啼不住，轻舟已过万重山。','dock','firm'),
- play('trace','liu','liu'),
+ play('trace-reforge','liu','liu'),
  n('辞、陵、云、过。「此令已过。」上一道令，已在他眼前作废。','liu'),
  n('柳成荫还在解新令。杨万里逼近一步，俯身贴着他的耳朵。','dock'),
  d('yang','三个月前，你奉王淮第九子之命，放走了一个抗倭军信使。','dock','firm'),

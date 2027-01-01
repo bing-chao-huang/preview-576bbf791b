@@ -79,6 +79,34 @@ button.rod:after{content:'›';color:#ffe19a;position:absolute;top:37%;left:110%
 .log{position:absolute;inset:17% 9% 9%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:clamp(16px,2.75cqh,29px);scrollbar-width:thin}
 .log div{display:grid;grid-template-columns:5em 1fr;line-height:1.85;border-bottom:1px solid #fada8721;padding:.59em 0}
 .log b{color:var(--gold);font-weight:400}
+/* 换令交锋 · The paintings, fracture mask and shards share one transform. */
+.saber-reforge-stage{background:radial-gradient(ellipse at 50% 44%,#7887a51c,transparent 70%);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.saber-reforge-title{position:absolute;left:var(--l);top:11%;color:#d8b77a;font:clamp(11px,2.15cqh,18px) var(--s);letter-spacing:.12em;text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity .2s}
+.saber-reforge-stage:is([data-phase=pulling],[data-phase=throw],[data-phase=reset]){mask-image:linear-gradient(transparent,#0003 8%,#000 16%)}
+.saber-reforge-stage:is([data-phase=pulling],[data-phase=throw]) .saber-reforge-title{opacity:0}
+.saber-axis{position:absolute;left:50%;top:49%;width:min(68cqw,128cqh);aspect-ratio:1650/320;transform:translate(-50%,-50%) rotate(var(--tilt)) scaleY(var(--turn,1));pointer-events:none}
+.saber-axis>img,.saber-base,.saber-pieces,.saber-flip,.saber-flip canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.saber-sheath{will-change:transform;filter:drop-shadow(0 .6cqh .65cqh #0008)}
+.saber-hilt{filter:drop-shadow(0 .5cqh .5cqh #0008)}
+.saber-reforge-stage[data-phase=idle] .saber-axis:after{content:"";position:absolute;left:0;top:21%;width:64%;height:55%;pointer-events:auto;cursor:grab}
+.saber-reforge-stage[data-phase=pulling],.saber-reforge-stage:has(.saber-piece.dragging){cursor:grabbing}
+.saber-reforge-stage[data-phase=read]{cursor:ew-resize}
+.saber-piece{position:absolute;pointer-events:none;touch-action:none}
+[data-phase=puzzle] .saber-piece:not(.placed){pointer-events:auto;cursor:grab}
+.saber-piece:not(.placed){filter:drop-shadow(0 .65cqh .7cqh #000b)}
+.saber-reforge-stage:is([data-phase=puzzle],[data-phase=joining]) .saber-piece:not(.dragging){transition:transform .25s cubic-bezier(.18,.82,.25,1)}
+.saber-piece.dragging{z-index:3;cursor:grabbing}
+.saber-piece.magnetic{filter:drop-shadow(0 0 1.3cqh #ffd277) brightness(1.25)}
+.saber-flip{transform-style:preserve-3d;transition:transform .33s var(--ease)}
+.saber-flip.flipped,.saber-flip canvas+canvas{transform:rotateY(180deg)}
+.saber-flip canvas{backface-visibility:hidden}
+.saber-read{position:absolute;inset:0;pointer-events:none;animation:appear .4s both}
+.saber-poem{position:absolute;left:8%;bottom:16%;display:flex;gap:2.2em;color:#eee0bd;font:clamp(12px,min(3.4cqh,2.05cqw),27px)/1.65 var(--s);letter-spacing:.1em;text-align:center;text-shadow:0 2px 6px #000}
+.saber-poem small{display:block;font-size:.78em;color:#dcb981}
+.saber-poem button{color:#ffd677;letter-spacing:inherit;text-shadow:0 0 10px #dc9f42}
+.saber-confirm{position:absolute;left:71%;bottom:12%;transform:translateX(-50%);padding:.52em 1.1em;border:1px solid #d7b36a99;background:#1b1a18dd;color:#f7dfaa;font:clamp(13px,min(3.55cqh,2.2cqw),24px) var(--b);letter-spacing:.14em;box-shadow:0 0 18px #d49d4b33;white-space:nowrap}
+.saber-guide{position:absolute;left:7%;right:7%;bottom:5%;text-align:center;color:#efd9a6;font:clamp(14px,min(3cqh,2.1cqw),27px) var(--s);letter-spacing:.1em;text-shadow:0 2px 7px #000;pointer-events:none}
+@container (width < 650px){.saber-poem{left:5%;gap:1em}.saber-confirm{left:75%}}
 @container (height < 480px){.menu .option{min-height:42px}#play .menu{width:49%}.heading{margin:0 0 2cqh}.map{inset:18% 10% 27% 9%}#panel p.info{line-height:1.5}.map button{padding:.5em}.map span{top:92%}.map-legend{bottom:12%}.debug-list{height:23%;bottom:1%}.debug-list h3{font-size:12px}}
 @container (aspect-ratio < 1.58){#play .verse{left:29%}#play .menu{width:52%;left:33%}.strip{width:58%;font-size:2.3cqw}.option{padding-inline:9%}}
 
@@ -132,7 +160,7 @@ button.rod.open:after{display:none}
 #panel[data-panel=tree].debugging .map-footer{bottom:18px}
 
 /* v1.5.0-local 五场景交互层。所有命中层独立于背景，移动端保持低成本。 */
-.bamboo-stage,.dock-push-stage,.blade-forge-stage,.blood-poem-stage{position:absolute;inset:0;isolation:isolate;overflow:hidden;touch-action:none;color:#f4dfb1}
+.bamboo-stage,.dock-push-stage,.blade-forge-stage,.blood-poem-stage,.saber-reforge-stage{position:absolute;inset:0;isolation:isolate;overflow:hidden;touch-action:none;color:#f4dfb1}
 .bamboo-stage:before,.dock-push-stage:before,.blade-forge-stage:before,.blood-poem-stage:before{content:'';position:absolute;inset:8% 8% 18%;background:radial-gradient(ellipse at 50% 44%,#c89a4b12,transparent 65%);pointer-events:none;z-index:-1}
 .bamboo-stage{background:radial-gradient(ellipse at 50% 49%,#bd994713,transparent 68%)}
 .bamboo-letter{position:absolute;left:20%;top:25%;width:49%;height:47%;padding:2.5%;background:linear-gradient(110deg,#987148,#ecd9a9 14%,#e9d1a0 72%,#b38a51);box-shadow:0 16px 42px #0009;transform:rotate(-2deg);overflow:visible}

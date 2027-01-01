@@ -9,7 +9,7 @@ let key='',index=0,row={},vars={},live=true,auto=true,relaxed=false,locked=false
 const params=new URLSearchParams(location.search)
 const audition=trial&&params.get('start')==='yang'
 const localCast=isLocal&&params.get('cast')
-const shortcuts={burn:['zhou',10],wan:['letter',11],zhou:['zhou',4],lin:['dock',3],liu:['dock',12],yang:['letter',2]}
+const shortcuts={burn:['zhou',10],wan:['letter',11],zhou:['zhou',4],lin:['dock',3],liu:['dock',12],duel:['duel',2],yang:['letter',2]}
 let muteChosen=false,firstStart=true
 const here=()=>nodeId(key,index)
 const hasAudio=()=>!!(narration[here()]||castVoice[here()]||isLocal&&yangTrial[here()])

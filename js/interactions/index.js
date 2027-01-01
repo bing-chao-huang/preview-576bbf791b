@@ -1,4 +1,5 @@
 import {mountBurn} from './zhou-burn.js'
+import {mountSaberReforge} from './saber-reforge.js'
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 
 export function mountInteraction(mode,api){
@@ -6,6 +7,7 @@ export function mountInteraction(mode,api){
  if(mode==='bamboo')return mountBamboo(api)
  if(mode==='align')return mountDockPush(api)
  if(mode==='trace')return mountBladeForge(api)
+ if(mode==='trace-reforge')return mountSaberReforge(api)
  if(mode==='head')return mountBloodPoem(api)
  return null
 }

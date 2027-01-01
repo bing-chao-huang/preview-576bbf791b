@@ -14,7 +14,7 @@ export function options(items,choose,heading='一念生死',mini=false){
 }
 export function puzzle(mode,finish,fail,relaxed){
  let jobs=[],cleanups=[],dead=false,done=false,deadline=0,elapsed=0,clock=false,previous=performance.now()
- const modernModes=['burn','bamboo','align','trace','head']
+ const modernModes=['burn','bamboo','align','trace','trace-reforge','head']
  const W=()=>stage.clientWidth,H=()=>stage.clientHeight
  function later(duration,cb){jobs.push({at:elapsed+duration,cb})}
  const head=mode==='head',line=mode==='align',trace=mode==='trace'
