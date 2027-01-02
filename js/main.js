@@ -252,7 +252,7 @@ async function render(){
  if(row.game){
  const challenge=snapshot()
  cleanup=puzzle(row.game,()=>{
- const record={head:'金玉停拔欲将闲忽',align:'王九是花',trace:'辞陵云过 · 此令已过',bamboo:'十景有名，码头有刀。三更换防，柳下接应。',burn:'诗笺焚尽，王九是花。',silence:'听懂了，却不知怎么回令。',roster:'十篇第三句，合为暗桩名册。'}
+ const record={head:'金玉停拔欲将闲忽',align:'王九是花',trace:'辞陵云过 · 此令已过', 'trace-reforge':'辞陵云过 · 此令已过',bamboo:'十景有名，码头有刀。三更换防，柳下接应。',burn:'诗笺焚尽，王九是花。',silence:'听懂了，却不知怎么回令。',roster:'十篇第三句，合为暗桩名册。'}
  log.push(['诗谶',record[row.game]]);next()
  },()=>{retry=challenge;checkpoints.lost={...challenge,key:'lost',index:0};enter('lost');render()},relaxed)
  }else if(row.options){options(row.options,jump)}

@@ -1,3 +1,4 @@
+import {mountDockBladeTrace} from './dock-blade-trace.js'
 import {mountBurn} from './zhou-burn.js'
 import {mountSaberReforge} from './saber-reforge.js'
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
@@ -5,7 +6,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 export function mountInteraction(mode,api){
  if(mode==='burn')return mountBurn(api)
  if(mode==='bamboo')return mountBamboo(api)
- if(mode==='align')return mountDockPush(api)
+ if(mode==='align')return mountDockBladeTrace(api)
  if(mode==='trace')return mountBladeForge(api)
  if(mode==='trace-reforge')return mountSaberReforge(api)
  if(mode==='head')return mountBloodPoem(api)
@@ -30,25 +31,6 @@ function mountBamboo({el,act,burst,guide,win,later,listen,drag,ctr,clearParticle
  slip.onclick=()=>{if(phase===2)finish()}
  step();guide('沿金线依次触碰后角门、窗缝、鱼担')
  return ()=>{clearParticles();scene.remove()}
-}
-
-function mountDockPush({el,act,burst,cue,guide,win,later,listen,drag,ctr,clearParticles}){
- el.innerHTML='<div class="dock-push-stage touch"><div class="dock-grid" role="application" aria-label="推箱封刀机关"></div><div class="dock-pad"><button data-dir="up">↑</button><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div><div class="dock-result"><span>令牌碎片</span><span>刀鞘碎片</span></div></div>'
- const scene=el.firstChild,grid=scene.querySelector('.dock-grid'),pad=scene.querySelector('.dock-pad'),result=scene.querySelector('.dock-result')
- const boxes=[{id:'sealBox',x:2,y:2,target:[1,0],mark:'封'},{id:'sheathBox',x:4,y:2,target:[4,0],mark:'刃'}],selected=0
- let completed=false
- for(let y=0;y<3;y++)for(let x=0;x<5;x++){const c=document.createElement('i');c.className='dock-cell';c.dataset.x=x;c.dataset.y=y;grid.append(c)}
- const targets=boxes.map(b=>{const t=document.createElement('i');t.className='dock-target';t.textContent=b.mark;t.style.setProperty('--x',b.target[0]);t.style.setProperty('--y',b.target[1]);grid.append(t);return t})
- const els=boxes.map((b,i)=>{const bEl=document.createElement('button');bEl.className='dock-box';bEl.textContent='木'+b.mark;bEl.dataset.id=b.id;grid.append(bEl);bEl.onclick=()=>{selected=i;scene.classList.add('active');const dx=Math.sign(b.target[0]-b.x),dy=dx?0:Math.sign(b.target[1]-b.y);move(i,dx,dy)};return bEl})
- function render(){boxes.forEach((b,i)=>{els[i].style.setProperty('--x',b.x);els[i].style.setProperty('--y',b.y);els[i].classList.toggle('solved',b.x===b.target[0]&&b.y===b.target[1])})}
- function move(i,dx,dy){if(completed)return;const b=boxes[i],nx=Math.max(0,Math.min(4,b.x+dx)),ny=Math.max(0,Math.min(2,b.y+dy));if(nx===b.x&&ny===b.y){els[i].animate([{translate:'-3px 0'},{translate:'3px 0'},{translate:'0'}],120);burst(els[i],4);return}const occupied=boxes.some((o,j)=>j!==i&&o.x===nx&&o.y===ny);if(occupied)return;b.x=nx;b.y=ny;cue('step');burst(els[i],5);render();if(boxes.every(o=>o.x===o.target[0]&&o.y===o.target[1])){completed=true;result.classList.add('on');burst(grid,36);act.expression('Exp_Y05');later(520,()=>win('刀口已封，退路现形',900))}}
- pad.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{const d={up:[0,-1],left:[-1,0],down:[0,1],right:[1,0]}[btn.dataset.dir];move(selected,...d)})
- const solveStep=()=>{if(completed)return;const b=boxes[selected];const dx=Math.sign(b.target[0]-b.x),dy=dx?0:Math.sign(b.target[1]-b.y);move(selected,dx,dy)}
- els.forEach(b=>b.addEventListener('dblclick',solveStep))
- listen(window,'keydown',e=>{const d={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();move(selected,...d)}})
- boxes.forEach((b,i)=>{drag(els[i],(x,y,dx,dy)=>{if(Math.abs(dx)+Math.abs(dy)>30){const horizontal=Math.abs(dx)>Math.abs(dy);move(i,horizontal?Math.sign(dx):0,horizontal?0:Math.sign(dy))}},()=>{selected=i})})
- render();guide('按住木箱，推向两个刀尖；也可使用方向键')
- return ()=>{els.forEach(b=>b.removeEventListener('dblclick',solveStep));clearParticles();scene.remove()}
 }
 
 function mountBladeForge({el,act,burst,cue,guide,win,later,listen,drag,clearParticles}){
